@@ -66,35 +66,39 @@
     } catch (e) { return false; }
   }
 
-  FL.createApi = async function (role) {
+  FL.createApi = async function () {
     const config = window.FANLOOP_CONFIG || {};
-    if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) return FL.createDemoApi(role);
+    if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) return FL.createDemoApi();
     if (isSecretKey(config.SUPABASE_ANON_KEY)) {
       throw new Error("config.js holds a SECRET key. Remove it, rotate it in Supabase and use the anon key.");
     }
-    return FL.createSupabaseApi(role, config);
+    return FL.createSupabaseApi(config);
   };
 
-  // The login page. role is "player" or "manager".
-  FL.renderLogin = function (root, api, role, onSignedIn) {
-    const manager = role === "manager";
+  // One login for everyone. The account type is only chosen when creating an account.
+  FL.renderLogin = function (root, api, onSignedIn) {
     const demo = api.mode === "demo";
-    // "Find my match" on the website links here with ?new to open sign-up directly.
-    let creating = !manager && new URLSearchParams(location.search).has("new");
+    // The website links here with ?new or ?new=venue to open sign-up directly.
+    const params = new URLSearchParams(location.search);
+    let creating = params.has("new");
+    let type = params.get("new") === "venue" ? "venue" : "player";
     if (location.search) history.replaceState(null, "", location.pathname + location.hash);
 
     function draw() {
       const accounts = demo ? api.demoEmails() : [];
+      const choice = (value, label) => `<label class="pick"><input type="radio" name="type" value="${value}"
+        ${type === value ? "checked" : ""}><span>${label}</span></label>`;
       root.innerHTML = `
       <main class="login">
-        <a class="brand" href="../${manager ? "venues" : "index"}.html">${FL.logo}<span>Fan Loop</span></a>
+        <a class="brand" href="../index.html">${FL.logo}<span>Fan Loop</span></a>
         <div class="card login-card">
-          <p class="eyebrow">${manager ? "Venue owners and managers" : "Players"}</p>
-          <h1>${creating ? "Create your account" : manager ? "Venue login" : "Player login"}</h1>
+          <h1>${creating ? "Create your account" : "Log in"}</h1>
+          <p class="muted small">${creating ? "Which describes you?" : "For players and venues."}</p>
           <form id="login-form" novalidate>
-            ${creating ? `<label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>` : ""}
+            ${creating ? `<div class="chips">${choice("player", "I want to play")}${choice("venue", "I run a venue")}</div>
+              <label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>` : ""}
             <label>Email<input name="email" type="email" autocomplete="username" required
-              ${demo && !creating ? `list="demo-emails" value="${FL.esc(accounts[0].email)}"` : ""}></label>
+              ${demo && !creating ? `list="demo-emails"` : ""}></label>
             ${demo && !creating ? `<datalist id="demo-emails">${accounts.map((a) =>
               `<option value="${FL.esc(a.email)}">${FL.esc(a.name)}</option>`).join("")}</datalist>` : ""}
             <label>Password<input name="password" type="password" minlength="8"
@@ -102,16 +106,13 @@
               ${demo ? 'disabled placeholder="Not needed in demo mode"' : "required"}></label>
             <button class="btn primary wide" type="submit">${creating ? "Create account" : "Log in"}</button>
           </form>
-          ${manager
-            ? `<p class="muted small">Venue accounts are set up by the Fan Loop team.</p>`
-            : `<button class="link" id="toggle">${creating ? "I already have an account" : "New here? Create account"}</button>`}
+          <button class="link" id="toggle">${creating ? "I already have an account" : "New here? Create account"}</button>
           ${demo ? `<p class="note">Demo mode: made-up data, saved only in this browser.
             Passwords start working when Supabase is connected.</p>` : ""}
         </div>
       </main>`;
 
-      const toggle = root.querySelector("#toggle");
-      if (toggle) toggle.onclick = () => { creating = !creating; draw(); };
+      root.querySelector("#toggle").onclick = () => { creating = !creating; draw(); };
 
       root.querySelector("#login-form").onsubmit = async (e) => {
         e.preventDefault();
@@ -125,7 +126,8 @@
             await api.signIn(f.get("email"), f.get("password"));
             return onSignedIn();
           }
-          const result = await api.signUp(f.get("email"), f.get("password"), f.get("name"));
+          type = f.get("type");
+          const result = await api.signUp(f.get("email"), f.get("password"), f.get("name"), type === "venue");
           if (result.needsConfirmation) {
             creating = false;
             draw();

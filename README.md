@@ -8,7 +8,7 @@ managers. All venues, people and prices are made up.
 | Folder | Contents |
 |---|---|
 | `data/` | The two datasets: `customer_profiles.csv` and `sports_arenas.csv` |
-| `docs/` | The website, player app (`player/`) and venue dashboard (`manager/`). GitHub Pages serves this folder |
+| `docs/` | The website, player app (`app/`, for players and venues). GitHub Pages serves this folder |
 | `supabase/` | `schema.sql`: tables, security rules and matching |
 | `private/` | **Never upload.** `logins.csv` (demo passwords) and `seed.sql` (loads the demo data) |
 | `scripts/` | Regenerates the demo data |
@@ -75,19 +75,18 @@ git push -u origin main
 
 3. In the repository: **Settings → Pages → Deploy from a branch**, choose `main` and `/docs`, then Save.
 4. In Supabase, under **Authentication → URL Configuration**, set the **Site URL** to
-   `https://dawarriddhi081-collab.github.io/FanLoop/player/index.html` so confirmation emails come back to the app.
+   `https://dawarriddhi081-collab.github.io/FanLoop/app/index.html` so confirmation emails come back to the app.
 
 If you upload by dragging files onto github.com instead, `.gitignore` is not applied, so leave the
 `private` folder out yourself.
 
-| Page | Address |
+| Link | Address |
 |---|---|
-| Website for players | `https://dawarriddhi081-collab.github.io/FanLoop/` |
-| Website for venues | `.../FanLoop/venues.html` |
-| Player login (the mobile app) | `.../FanLoop/player/index.html` |
-| Venue login | `.../FanLoop/manager/index.html` |
+| Website | `https://dawarriddhi081-collab.github.io/FanLoop/` |
+| App | `https://dawarriddhi081-collab.github.io/FanLoop/app/` |
 
-On a phone, open the player page and choose **Add to Home Screen**.
+Players and venues both create accounts and log in through the same screen, reached from either link.
+On a phone, open the app link and choose **Add to Home Screen**.
 
 ## How matching works
 
@@ -98,24 +97,18 @@ competitive scores nothing). Shared days and times only break ties.
 The rule lives in two places that must stay the same: `get_matches` in `supabase/schema.sql` and
 `docs/js/matching.js`.
 
-## Adding a new venue manager
+## Venue accounts
 
-Ask them to create an account in the player app, then run this in the SQL Editor with their details:
-
-```sql
-update public.accounts set role = 'manager'
-where id = (select id from auth.users where email = 'their@email.com');
-
-insert into public.venues (name, type, area, address, owner_id)
-values ('Venue name', 'Specialist club', 'Canley', 'Address',
-        (select id from auth.users where email = 'their@email.com'));
-```
+Anyone can create one: choose **Create account → I run a venue**. If your database was set up before
+this was added, run `supabase/venue-signup.sql` once in the SQL Editor.
 
 ## Before real people use it
 
 - Delete the demo accounts:
   `delete from auth.users where email ~ '^(player|manager)\d+@example\.com$';`
 - Replace the made-up venues with real ones that have agreed to be listed.
+- Check new venue accounts before they go public. Today anyone can create one, add sports to the
+  shared list and see the names of players who book with them.
 - Turn **Confirm email** back on and connect an email-sending service (custom SMTP).
 - Add a privacy notice and a way to delete an account. You will be holding personal data (UK GDPR).
 - The 18+ rule relies on what people type.

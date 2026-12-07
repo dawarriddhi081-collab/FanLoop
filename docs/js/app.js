@@ -1,0 +1,66 @@
+// The one app: log in, then show the player screens or the venue dashboard.
+(async function () {
+  const FL = window.FL;
+  const { esc } = FL;
+  const root = document.getElementById("app");
+  const TYPES = ["Large leisure centre", "Mid-size sports centre", "Specialist club"];
+  let api;
+
+  try {
+    api = await FL.createApi();
+  } catch (error) {
+    root.innerHTML = `<main class="login"><p class="note">${esc(error.message)}</p></main>`;
+    return;
+  }
+  await start();
+
+  async function start() {
+    const me = await FL.try(() => api.me());
+    root.className = "";
+    if (!me) return FL.renderLogin(root, api, start);
+    if (me.role === "manager") return FL.startManager(root, api, me, logOut);
+    if (!me.profile && me.wants_venue) return renderVenueSetup(me);
+    root.className = "app-body";
+    return FL.try(() => FL.startPlayer(root, api, me, logOut));
+  }
+
+  async function logOut() {
+    FL.closeSheet();
+    await FL.try(() => api.signOut());
+    await start();
+  }
+
+  function renderVenueSetup(me) {
+    root.className = "app-body";
+    root.innerHTML = `
+      <header class="topbar"><span class="brand">${FL.logo}<span>Fan Loop</span></span>
+        <button class="link" id="out">Log out</button></header>
+      <main class="screen">
+        <h1>Set up your venue</h1>
+        <p class="muted">Players will see these details. You can add courts next.</p>
+        <form id="venue" novalidate>
+          <label>Venue name<input name="venue" required minlength="2" maxlength="80"></label>
+          <label>Type<select name="type">${FL.options(TYPES.map((t) => [t, t]), "Specialist club")}</select></label>
+          <label>Area<select name="area" required><option value="">Choose</option>${FL.options(
+            window.FANLOOP_SEED.areas.map((a) => [a, a]))}</select></label>
+          <label>Address<input name="address" required minlength="5" maxlength="200" autocomplete="street-address"></label>
+          <button class="btn primary wide" type="submit">Create my venue</button>
+        </form>
+      </main>`;
+    root.querySelector("#out").onclick = logOut;
+    const form = root.querySelector("#venue");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const f = new FormData(form);
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      await FL.try(async () => {
+        await api.registerVenue({ name: f.get("venue"), type: f.get("type"), area: f.get("area"), address: f.get("address") });
+        FL.toast(`Venue created for ${me.name.split(" ")[0]}`);
+        await start();
+      });
+      button.disabled = false;
+    };
+  }
+})();

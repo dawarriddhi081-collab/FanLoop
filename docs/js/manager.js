@@ -1,38 +1,16 @@
 // The venue dashboard for owners and managers.
-(async function () {
+window.FL.startManager = async function (root, api, me, logOut) {
   const FL = window.FL;
   const { esc } = FL;
-  const root = document.getElementById("app");
   const state = { tab: "overview", showPast: false };
   const TABS = [["overview", "Overview"], ["courts", "Courts"], ["staff", "Coaches & organisers"],
                 ["events", "Events"], ["bookings", "Bookings & payments"]];
   const WEEK = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
-  let api, me, data;
+  let data;
 
   const sportName = (id) => (data.sports.find((s) => s.id === id) || { name: id || "General" }).name;
 
-  try {
-    api = await FL.createApi("manager");
-  } catch (error) {
-    root.innerHTML = `<main class="login"><p class="note">${esc(error.message)}</p></main>`;
-    return;
-  }
-  await start();
-
-  async function start() {
-    me = await FL.try(() => api.me());
-    if (!me || me.role !== "manager") {
-      if (me) await api.signOut();
-      return FL.renderLogin(root, api, "manager", start);
-    }
-    return refresh();
-  }
-
-  async function logOut() {
-    await api.signOut();
-    state.tab = "overview";
-    FL.renderLogin(root, api, "manager", start);
-  }
+  await refresh();
 
   async function refresh() {
     await FL.try(async () => {
@@ -146,7 +124,7 @@
           <p class="muted small">${esc(sportName(c.sport_id))} · ${FL.money(c.price_pence)} an hour</p>
           <p class="small">${hoursSummary(c)}</p>
           <button class="btn" data-edit="${esc(c.id)}">Edit</button>
-        </article>`).join("")}</div>`;
+        </article>`).join("") || `<p class="empty">No courts yet. Add your first one so players can book.</p>`}</div>`;
     panel.querySelector("#add").onclick = addCourt;
     panel.onclick = (e) => {
       const button = e.target.closest("[data-edit]");
@@ -358,4 +336,4 @@
     panel.onclick = null;
     panel.querySelector("#past").onclick = () => { state.showPast = !state.showPast; render(); };
   }
-})();
+};

@@ -1,10 +1,9 @@
-// The player app.
-(async function () {
+// The player screens.
+window.FL.startPlayer = async function (root, api, me, logOut) {
   const FL = window.FL;
   const { esc } = FL;
-  const root = document.getElementById("app");
   const state = { tab: "matches", sport: null, courtSport: null, eventFilter: "mine" };
-  let api, me, sports;
+  let sports;
 
   const sportName = (id) => (sports.find((s) => s.id === id) || { name: id }).name;
   const initials = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -17,32 +16,13 @@
     ["profile", "Profile", '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'],
   ];
 
-  try {
-    api = await FL.createApi("player");
-  } catch (error) {
-    root.innerHTML = `<main class="login"><p class="note">${esc(error.message)}</p></main>`;
-    return;
-  }
   await start();
 
   async function start() {
-    me = await FL.try(() => api.me());
-    if (!me) return FL.renderLogin(root, api, "player", start);
-    if (me.role !== "player") {
-      await api.signOut();
-      return FL.renderLogin(root, api, "player", start);
-    }
     sports = await api.sports();
     if (!me.profile) return renderSetup();
     renderShell();
     await show(state.tab);
-  }
-
-  async function logOut() {
-    await api.signOut();
-    state.tab = "matches";
-    state.sport = state.courtSport = null;
-    FL.renderLogin(root, api, "player", start);
   }
 
   function renderSetup() {
@@ -55,7 +35,10 @@
         <div id="form"></div>
       </main>`;
     root.querySelector("#out").onclick = logOut;
-    profileForm(root.querySelector("#form"), "Find my matches", async () => { state.tab = "matches"; await start(); });
+    profileForm(root.querySelector("#form"), "Find my matches", async () => {
+      me = await api.me();
+      await start();
+    });
   }
 
   function renderShell() {
@@ -430,4 +413,4 @@
       });
     };
   }
-})();
+};

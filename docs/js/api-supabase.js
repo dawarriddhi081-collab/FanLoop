@@ -18,11 +18,10 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   };
 
-  window.FL.createSupabaseApi = async function (role, config) {
+  window.FL.createSupabaseApi = async function (config) {
     await loadLibrary();
-    // A separate session per login page, so a player and a manager can both be signed in.
     const db = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, {
-      auth: { storageKey: "fanloop-" + role },
+      auth: { storageKey: "fanloop" },
     });
 
     async function run(query) {
@@ -40,32 +39,43 @@
       mode: "supabase",
 
       async me() {
-        return (await userId()) ? rpc("me") : null;
+        const { data } = await db.auth.getSession();
+        if (!data.session) return null;
+        const me = await rpc("me");
+        if (!me) {
+          await db.auth.signOut({ scope: "local" });
+          return null;
+        }
+        // Chosen at sign-up; only decides which set-up screen comes next.
+        const type = (data.session.user.user_metadata || {}).account_type;
+        me.wants_venue = me.role === "player" && type === "venue";
+        return me;
       },
 
       async signIn(email, password) {
         const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw new Error(error.message);
-        const me = await rpc("me");
-        if (!me || me.role !== role) {
-          await db.auth.signOut({ scope: "local" });
-          throw new Error(role === "manager"
-            ? "This account is not a venue manager. Use the player login."
-            : "This is a venue manager account. Use the venue login.");
+        if (error) {
+          throw new Error(error.message === "Invalid login credentials"
+            ? "Wrong email or password. New here? Choose Create account."
+            : error.message);
         }
       },
 
-      async signUp(email, password, name) {
+      async signUp(email, password, name, wantsVenue) {
         const { data, error } = await db.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: name.trim() }, emailRedirectTo: location.href.split("#")[0] },
+          options: {
+            data: { full_name: name.trim(), account_type: wantsVenue ? "venue" : "player" },
+            emailRedirectTo: location.href.split("#")[0],
+          },
         });
         if (error) throw new Error(error.message);
         return { needsConfirmation: !data.session };
       },
 
       async signOut() { await db.auth.signOut({ scope: "local" }); },
+      registerVenue: (venue) => rpc("register_venue", { p: venue }),
 
       sports: () => run(db.from("sports").select("*").order("name")),
       saveProfile: (profile) => rpc("save_player_profile", { p: profile }),

@@ -2,7 +2,7 @@
   "name": "Fan Loop",
   "short_name": "Fan Loop",
   "description": "Play with people at your level.",
-  "start_url": "player/index.html",
+  "start_url": "app/index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#07050b",

@@ -39,8 +39,8 @@
     return db;
   }
 
-  window.FL.createDemoApi = function (role) {
-    const SESSION = "fanloop-demo-session-" + role;
+  window.FL.createDemoApi = function () {
+    const SESSION = "fanloop-demo-session";
 
     // Re-read on every call so the player and manager tabs stay in step.
     function load() {
@@ -65,7 +65,7 @@
       try { id ? localStorage.setItem(SESSION, id) : localStorage.removeItem(SESSION); } catch (e) { /* ignore */ }
     }
 
-    const accounts = (db) => (role === "manager" ? db.managers : db.players);
+    const accounts = (db) => [...db.players, ...db.managers];
     const player = (db, id) => db.players.find((p) => p.id === id);
     const hasProfile = (p) => p && p.age && Object.keys(p.sports || {}).length > 0;
     const myPlayer = (db) => {
@@ -89,8 +89,10 @@
         const db = read();
         const a = accounts(db).find((x) => x.id === sessionId);
         if (!a) return null;
+        const role = db.managers.some((m) => m.id === a.id) ? "manager" : "player";
         return {
           id: a.id, role, name: a.name, email: a.email, venue_id: a.venue_id || null,
+          wants_venue: role === "player" && !!a.wants_venue,
           profile: role === "player" && hasProfile(a)
             ? copy({ age: a.age, area: a.area, confidence: a.confidence, social: a.social,
                      days: a.days, times: a.times, sports: a.sports })
@@ -100,17 +102,15 @@
 
       async signIn(email) {
         const a = accounts(read()).find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
-        if (!a) fail(role === "manager"
-          ? "No venue manager has that email"
-          : "No player has that email. Use Create account instead.");
+        if (!a) fail("No account has that email. Choose Create account instead.");
         setSession(a.id);
       },
 
-      async signUp(email, _password, name) {
+      async signUp(email, _password, name, wantsVenue) {
         const db = read();
         const clean = email.trim().toLowerCase();
-        if (db.players.some((p) => p.email.toLowerCase() === clean)) fail("That email already has an account");
-        const p = { id: newId(), email: clean, name: name.trim(), sports: {} };
+        if (accounts(db).some((a) => a.email.toLowerCase() === clean)) fail("That email already has an account");
+        const p = { id: newId(), email: clean, name: name.trim(), sports: {}, wants_venue: !!wantsVenue };
         db.players.push(p);
         save(db);
         setSession(p.id);
@@ -118,6 +118,21 @@
       },
 
       async signOut() { setSession(null); },
+
+      async registerVenue(venue) {
+        const db = read();
+        const a = player(db, sessionId);
+        if (!a) fail("This account already has a venue or cannot create one");
+        if (hasProfile(a)) fail("This is a player account. Use a different email for your venue.");
+        if (venue.name.trim().length < 2) fail("Enter the venue name");
+        if (venue.address.trim().length < 5) fail("Enter the venue address");
+        const id = newId();
+        db.venues.push({ id, name: venue.name.trim(), type: venue.type, area: venue.area,
+                         address: venue.address.trim(), owner_id: a.id });
+        db.players = db.players.filter((p) => p.id !== a.id);
+        db.managers.push({ id: a.id, email: a.email, name: a.name, venue_id: id });
+        save(db);
+      },
 
       resetDemo() {
         memory = null;
