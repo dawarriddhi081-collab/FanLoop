@@ -164,7 +164,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       <aside class="side"><label>Sport<select id="court-sport">${FL.options(sports.map((s) => [s.id, s.name]), state.courtSport)}</select></label></aside>
       <section class="results"><div class="cards">
       ${found.length ? found.map(({ venue, courts }) => `
-        <article class="card">
+        <article class="card pic">
+          ${FL.photo(state.courtSport)}
           <h3>${esc(venue.name)}</h3>
           <p class="muted small">${esc(venue.address)}</p>
           ${venue.staff.some((s) => s.sport_id === state.courtSport) ? `<p class="small">${venue.staff
@@ -191,6 +192,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
   function pickTime(venue, court) {
     const dates = Array.from({ length: 14 }, (_, i) => FL.inDays(i));
     const body = FL.sheet(court.name, `
+      ${FL.photo(court.sport_id, "banner")}
       <p class="muted small">${esc(venue.name)} · ${FL.money(court.price_pence)} an hour</p>
       <div class="chips scroll">${dates.map((d) => `<button class="chip" data-date="${d}">${FL.date(d)}</button>`).join("")}</div>
       <div id="slots"></div>`);
@@ -277,7 +279,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
         const lead = venue.staff.find((s) => s.id === e.staff_id);
         const left = e.capacity - e.joined;
         const fits = mine[e.sport_id] >= e.min_skill && mine[e.sport_id] <= e.max_skill;
-        return `<article class="card">
+        return `<article class="card pic">
+          ${FL.photo(e.sport_id)}
           <p class="eyebrow">${FL.date(e.event_date)} · ${FL.hour(e.start_hour)}</p>
           <h3>${esc(e.title)}</h3>
           <p class="muted small">${esc(venue.name)}, ${esc(venue.area)}${lead ? ` · with ${esc(lead.name)}` : ""}</p>

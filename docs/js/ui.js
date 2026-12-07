@@ -47,6 +47,11 @@
   FL.footer = `<footer class="site-footer web-only">Fan Loop prototype. No real payments are taken.</footer>`;
   FL.wireLogout = (root, logOut) => root.querySelectorAll("[data-logout]").forEach((b) => { b.onclick = logOut; });
 
+  // One illustrative photo per sport. Sports added later get the purple background alone.
+  const PHOTOS = new Set(["badminton", "basketball", "boxing", "climbing", "cricket", "dodgeball", "football", "futsal", "golf", "handball", "hockey", "netball", "padel", "pickleball", "running", "squash", "swimming", "table-tennis", "tennis", "touch-rugby", "ultimate-frisbee", "volleyball"]);
+  FL.photo = (sportId, extra = "") => `<div class="photo ${extra}">${PHOTOS.has(sportId)
+    ? `<img src="../photos/${sportId}.jpg" alt="" loading="lazy" width="720" height="405">` : ""}</div>`;
+
   FL.toast = function (message, isError) {
     const old = document.querySelector(".toast");
     if (old) old.remove();

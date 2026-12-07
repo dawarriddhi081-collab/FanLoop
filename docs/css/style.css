@@ -273,3 +273,12 @@ body:not(.web) .web-only { display: none; }
 .notify p { margin: 0; }
 .notify .btn { flex: none; }
 #notify:empty { display: none; }
+
+/* ---------- sport photos ---------- */
+.card.pic { overflow: hidden; }
+.photo { aspect-ratio: 2 / 1; overflow: hidden; background: linear-gradient(135deg, #4c1d95, #160b2e); }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo.slim { aspect-ratio: 3 / 1; }
+.card.pic > .photo { margin: -14px -14px 12px; }
+.web .cards > .card.pic > .photo { margin: -18px -18px 14px; }
+.photo.banner { aspect-ratio: 5 / 2; border-radius: 12px; margin: 10px 0; }

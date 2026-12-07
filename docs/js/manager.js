@@ -121,7 +121,8 @@ window.FL.startManager = async function (root, api, me, logOut) {
     panel.innerHTML = `
       <div class="heading"><h2>Courts and availability</h2><button class="btn primary" id="add">Add court</button></div>
       <div class="grid">${data.venue.courts.map((c) => `
-        <article class="card">
+        <article class="card pic">
+          ${FL.photo(c.sport_id, "slim")}
           <div class="row between"><h3>${esc(c.name)}</h3>
             <span class="tag ${c.active ? "good" : "bad"}">${c.active ? "Open" : "Closed"}</span></div>
           <p class="muted small">${esc(sportName(c.sport_id))} · ${FL.money(c.price_pence)} an hour</p>
@@ -264,7 +265,8 @@ window.FL.startManager = async function (root, api, me, logOut) {
       <div class="grid">${data.events.map((e) => {
         const going = data.activity.filter((a) => a.event_id === e.id && a.status === "confirmed");
         const lead = data.venue.staff.find((s) => s.id === e.staff_id);
-        return `<article class="card">
+        return `<article class="card pic">
+          ${FL.photo(e.sport_id, "slim")}
           <p class="eyebrow">${FL.date(e.event_date)} · ${FL.hour(e.start_hour)}</p>
           <h3>${esc(e.title)}</h3>
           <p class="muted small">${esc(sportName(e.sport_id))} · ${FL.money(e.price_pence)} · ${lead ? esc(lead.name) : "No lead assigned"}</p>
