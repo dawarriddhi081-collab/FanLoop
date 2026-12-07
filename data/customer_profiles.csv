@@ -1,0 +1,101 @@
+﻿player_id,name,age,area,skills (1-5),confidence (1-5),social_preference,preferred_days,preferred_times
+P001,Aisha Khan,24,Canley,Badminton: 3 Intermediate; Tennis: 2 Improver,3,Balanced,"Tue, Thu, Sat",Evening
+P002,Daniel Wood,25,Radford,Futsal: 3 Intermediate,2,Competitive,"Fri, Sun",Afternoon
+P003,Wasim Clarke,24,Foleshill,Netball: 5 Competitive; Cricket: 3 Intermediate; Badminton: 3 Intermediate,3,Balanced,"Mon, Sat","Morning, Afternoon"
+P004,Joel Khan,26,Walsgrave,Tennis: 2 Improver,2,Competitive,"Tue, Sat",Afternoon
+P005,Amelia Smith,23,Cheylesmore,Football: 3 Intermediate; Badminton: 1 Beginner; Padel: 4 Advanced,2,Balanced,"Tue, Wed, Thu",Evening
+P006,Violet Thomas,21,Earlsdon,Swimming: 4 Advanced; Running: 2 Improver,3,Competitive,"Tue, Wed, Thu, Fri",Afternoon
+P007,Rosa Byrne,22,Radford,Ultimate Frisbee: 1 Beginner; Table Tennis: 3 Intermediate; Volleyball: 1 Beginner,1,Competitive,"Tue, Wed, Fri, Sun",Afternoon
+P008,Kavya Silva,33,Coundon,Handball: 4 Advanced,3,Balanced,"Wed, Fri",Evening
+P009,Ethan Hussain,22,Canley,Climbing: 1 Beginner; Tennis: 1 Beginner,1,Balanced,"Mon, Thu, Sat",Morning
+P010,Finn Li,34,Radford,Netball: 3 Intermediate; Climbing: 4 Advanced; Pickleball: 1 Beginner,3,Balanced,"Mon, Wed, Thu, Fri","Morning, Afternoon"
+P011,Yara Chen,44,City Centre,Running: 4 Advanced; Cricket: 2 Improver,4,Casual,"Mon, Thu, Sat",Afternoon
+P012,Wren Nowak,24,Radford,Padel: 3 Intermediate; Ultimate Frisbee: 1 Beginner,2,Competitive,"Mon, Tue, Wed, Fri","Morning, Evening"
+P013,Leo Wright,26,Radford,Badminton: 3 Intermediate,4,Balanced,"Mon, Tue, Wed, Thu",Afternoon
+P014,Kai Lewis,34,Coundon,Dodgeball: 2 Improver; Cricket: 1 Beginner,1,Balanced,"Thu, Fri, Sat, Sun",Morning
+P015,Pooja Morgan,46,Radford,Futsal: 2 Improver; Squash: 3 Intermediate; Padel: 4 Advanced; Handball: 3 Intermediate,4,Casual,"Mon, Fri","Afternoon, Evening"
+P016,Ibrahim Chen,18,Foleshill,Volleyball: 5 Competitive,5,Balanced,"Fri, Sat",Evening
+P017,Yusuf Hussain,27,Cheylesmore,Cricket: 3 Intermediate; Pickleball: 4 Advanced; Ultimate Frisbee: 5 Competitive,3,Casual,"Wed, Sun",Evening
+P018,Ines Wang,25,Canley,Padel: 3 Intermediate; Tennis: 4 Advanced; Football: 1 Beginner,3,Competitive,"Mon, Tue, Thu, Sat",Afternoon
+P019,Yuto Reid,18,Foleshill,Golf: 3 Intermediate,3,Competitive,"Mon, Wed, Fri, Sun",Afternoon
+P020,Aaron Chen,19,Coundon,Swimming: 3 Intermediate; Cricket: 4 Advanced; Boxing: 2 Improver,3,Competitive,"Wed, Fri, Sat",Evening
+P021,Ben Iyer,20,City Centre,Padel: 4 Advanced,4,Casual,"Mon, Thu, Fri, Sat",Afternoon
+P022,Yasmin Tanaka,27,Coundon,Tennis: 4 Advanced; Basketball: 1 Beginner; Table Tennis: 2 Improver,1,Casual,"Fri, Sat","Morning, Evening"
+P023,Theo Campbell,49,Longford,Tennis: 3 Intermediate; Netball: 3 Intermediate,2,Casual,"Mon, Wed, Thu, Fri","Morning, Afternoon"
+P024,Chloe Smith,25,Radford,Basketball: 2 Improver; Swimming: 4 Advanced; Cricket: 2 Improver,3,Casual,"Mon, Sun",Afternoon
+P025,Mohammed Wood,33,Longford,Futsal: 5 Competitive; Padel: 4 Advanced; Climbing: 2 Improver; Ultimate Frisbee: 1 Beginner,4,Balanced,"Tue, Thu",Evening
+P026,Umar Okafor,31,Coundon,Football: 2 Improver; Tennis: 3 Intermediate; Touch Rugby: 2 Improver,3,Balanced,"Mon, Wed, Sun",Afternoon
+P027,Elliot Hussain,19,Cheylesmore,Golf: 1 Beginner; Basketball: 4 Advanced,2,Balanced,"Mon, Wed, Thu, Sun","Afternoon, Evening"
+P028,Peter Williams,31,Walsgrave,Climbing: 4 Advanced; Swimming: 1 Beginner; Boxing: 3 Intermediate,2,Balanced,"Wed, Sat, Sun",Afternoon
+P029,Carmen Ahmed,29,Longford,Tennis: 1 Beginner; Netball: 4 Advanced,2,Competitive,"Mon, Wed, Sat",Evening
+P030,Bella Morgan,35,Walsgrave,Padel: 2 Improver; Dodgeball: 5 Competitive,4,Casual,"Mon, Tue, Wed, Fri","Morning, Evening"
+P031,Freya Bennett,19,City Centre,Table Tennis: 5 Competitive; Cricket: 1 Beginner,4,Balanced,"Mon, Tue, Fri, Sun",Afternoon
+P032,Zofia Wang,43,Stoke,Touch Rugby: 3 Intermediate; Golf: 2 Improver,2,Balanced,"Wed, Fri, Sun",Afternoon
+P033,Valentina Lewis,18,Tile Hill,Badminton: 2 Improver; Futsal: 3 Intermediate; Ultimate Frisbee: 5 Competitive,3,Casual,"Tue, Wed, Sat","Afternoon, Evening"
+P034,Isla Ahmed,26,Walsgrave,Running: 3 Intermediate; Hockey: 4 Advanced; Volleyball: 3 Intermediate,4,Competitive,"Mon, Thu, Fri","Afternoon, Evening"
+P035,Rohan Walker,40,Coundon,Golf: 2 Improver,2,Competitive,"Mon, Tue, Thu, Fri",Afternoon
+P036,Gabriel Iyer,35,Cheylesmore,Basketball: 3 Intermediate,3,Competitive,"Tue, Wed, Thu, Fri",Evening
+P037,Liam Cooper,32,Coundon,Hockey: 2 Improver; Table Tennis: 2 Improver; Netball: 4 Advanced,3,Competitive,"Sat, Sun","Morning, Evening"
+P038,Jia Ali,23,Longford,Squash: 5 Competitive; Basketball: 5 Competitive,4,Casual,"Mon, Tue, Thu, Sat","Afternoon, Evening"
+P039,Zain Taylor,27,Longford,Table Tennis: 3 Intermediate; Football: 1 Beginner,2,Balanced,"Tue, Wed, Sun","Morning, Evening"
+P040,Divya Byrne,36,Cheylesmore,Netball: 3 Intermediate; Cricket: 3 Intermediate,3,Casual,"Tue, Fri",Morning
+P041,Patrick Clarke,25,Tile Hill,Squash: 2 Improver; Cricket: 2 Improver,3,Casual,"Thu, Sat, Sun",Evening
+P042,Femi Chen,41,Foleshill,Climbing: 4 Advanced; Basketball: 4 Advanced; Futsal: 1 Beginner,2,Competitive,"Mon, Sun",Evening
+P043,Tariq Nowak,46,City Centre,Volleyball: 4 Advanced; Table Tennis: 3 Intermediate,4,Casual,"Sat, Sun",Afternoon
+P044,Mia Williams,25,Coundon,Basketball: 3 Intermediate; Running: 3 Intermediate; Swimming: 1 Beginner,3,Casual,"Tue, Fri",Afternoon
+P045,Thandi Wright,25,Tile Hill,Padel: 1 Beginner; Squash: 1 Beginner; Cricket: 3 Intermediate,1,Balanced,"Mon, Wed, Fri, Sun",Morning
+P046,Nia Ward,28,Longford,Basketball: 3 Intermediate; Football: 2 Improver; Volleyball: 5 Competitive,4,Balanced,"Mon, Tue, Wed, Sat",Morning
+P047,Sunil Sharma,33,Earlsdon,Golf: 2 Improver; Dodgeball: 1 Beginner,1,Competitive,"Mon, Tue, Wed, Sat",Afternoon
+P048,Imogen Thomas,38,City Centre,Cricket: 4 Advanced; Football: 3 Intermediate; Basketball: 3 Intermediate,3,Casual,"Tue, Fri",Morning
+P049,Lucy Ahmed,33,Walsgrave,Basketball: 4 Advanced; Futsal: 5 Competitive; Table Tennis: 3 Intermediate,3,Balanced,"Tue, Wed","Afternoon, Evening"
+P050,Vikram Khan,47,Earlsdon,Netball: 3 Intermediate; Basketball: 1 Beginner,2,Balanced,"Mon, Fri","Morning, Afternoon"
+P051,Marcus Brown,24,Canley,Swimming: 1 Beginner,1,Casual,"Tue, Wed","Afternoon, Evening"
+P052,Jasmine Khan,32,Stoke,Climbing: 3 Intermediate; Badminton: 5 Competitive,4,Competitive,"Mon, Thu, Fri, Sun",Evening
+P053,Nadia Ahmed,43,Foleshill,Boxing: 1 Beginner; Handball: 2 Improver,2,Balanced,"Mon, Wed, Sun",Evening
+P054,Callum Rossi,18,Cheylesmore,Badminton: 3 Intermediate; Volleyball: 2 Improver,2,Casual,"Tue, Fri, Sat, Sun",Morning
+P055,Isaac Nguyen,24,Earlsdon,Football: 3 Intermediate; Squash: 5 Competitive; Badminton: 4 Advanced,5,Balanced,"Tue, Fri, Sat, Sun","Morning, Afternoon"
+P056,Victor Brown,20,Radford,Badminton: 2 Improver; Pickleball: 3 Intermediate; Touch Rugby: 1 Beginner,3,Competitive,"Thu, Sun","Morning, Afternoon"
+P057,Anika Murphy,31,Tile Hill,Badminton: 2 Improver; Cricket: 1 Beginner; Volleyball: 5 Competitive,3,Balanced,"Mon, Fri, Sat",Evening
+P058,Olivia Wright,50,Coundon,Netball: 2 Improver,2,Casual,"Mon, Tue, Wed, Sun","Morning, Afternoon"
+P059,Elena Hall,45,Longford,Touch Rugby: 3 Intermediate; Tennis: 2 Improver; Boxing: 3 Intermediate,3,Casual,"Mon, Fri","Morning, Afternoon"
+P060,Jack Wilson,30,Longford,Boxing: 4 Advanced; Football: 5 Competitive,4,Balanced,"Tue, Wed",Morning
+P061,Ruby Murphy,22,Westwood Heath,Dodgeball: 3 Intermediate; Hockey: 2 Improver; Swimming: 5 Competitive,2,Balanced,"Tue, Wed, Sun",Evening
+P062,Sam Smith,24,Westwood Heath,Hockey: 1 Beginner; Handball: 2 Improver,2,Balanced,"Mon, Sun",Afternoon
+P063,Chen Foster,27,City Centre,Football: 2 Improver; Volleyball: 4 Advanced; Padel: 4 Advanced,4,Balanced,"Tue, Thu, Sun",Evening
+P064,Will Nguyen,28,Longford,Tennis: 3 Intermediate; Football: 4 Advanced,4,Competitive,"Mon, Wed, Thu, Sat","Morning, Afternoon"
+P065,Emma Clarke,27,Walsgrave,Golf: 3 Intermediate; Volleyball: 1 Beginner,2,Casual,"Wed, Fri, Sat, Sun",Afternoon
+P066,Zack Campbell,39,Foleshill,Football: 2 Improver; Volleyball: 3 Intermediate; Climbing: 3 Intermediate,2,Balanced,"Mon, Wed, Sat",Morning
+P067,Zara Foster,18,Earlsdon,Football: 3 Intermediate; Table Tennis: 3 Intermediate,4,Competitive,"Tue, Thu",Afternoon
+P068,Xander Kelly,23,Canley,Football: 3 Intermediate,4,Casual,"Wed, Sun","Morning, Afternoon"
+P069,Wei Mensah,37,Foleshill,Volleyball: 2 Improver,3,Competitive,"Tue, Wed, Thu, Sun",Morning
+P070,Quinn Thomas,44,Walsgrave,Football: 3 Intermediate; Boxing: 5 Competitive,4,Competitive,"Mon, Tue, Sun",Evening
+P071,Adaeze Khan,18,Longford,Football: 3 Intermediate,3,Casual,"Mon, Thu",Afternoon
+P072,Noah Okafor,24,Tile Hill,Hockey: 2 Improver; Basketball: 4 Advanced,4,Competitive,"Tue, Sun","Afternoon, Evening"
+P073,Mateo Campbell,23,Earlsdon,Cricket: 5 Competitive,5,Balanced,"Mon, Wed, Fri, Sat",Afternoon
+P074,Sienna Rossi,20,City Centre,Padel: 4 Advanced; Touch Rugby: 5 Competitive; Netball: 2 Improver,4,Casual,"Wed, Thu, Fri, Sun",Afternoon
+P075,Arjun Garcia,47,Cheylesmore,Football: 4 Advanced; Pickleball: 3 Intermediate; Basketball: 3 Intermediate,2,Casual,"Mon, Tue, Wed, Sun","Morning, Afternoon"
+P076,Dina Reid,40,City Centre,Netball: 1 Beginner; Cricket: 2 Improver; Golf: 4 Advanced,2,Competitive,"Wed, Fri, Sun",Afternoon
+P077,Grace Chen,24,Canley,Dodgeball: 3 Intermediate; Badminton: 3 Intermediate,3,Balanced,"Mon, Wed, Fri, Sat",Afternoon
+P078,Sofia Morgan,19,Coundon,Badminton: 4 Advanced; Table Tennis: 3 Intermediate,2,Casual,"Fri, Sat, Sun",Morning
+P079,Hana Cooper,21,Westwood Heath,Badminton: 1 Beginner; Tennis: 3 Intermediate; Running: 4 Advanced,4,Competitive,"Mon, Sun","Afternoon, Evening"
+P080,Farah Evans,39,City Centre,Handball: 2 Improver,2,Competitive,"Mon, Tue, Thu, Sat",Afternoon
+P081,Oscar Nguyen,25,Radford,Tennis: 4 Advanced; Football: 1 Beginner; Badminton: 1 Beginner,3,Balanced,"Tue, Thu, Sat",Afternoon
+P082,Aisha Green,26,Coundon,Squash: 5 Competitive; Touch Rugby: 2 Improver,4,Casual,"Sat, Sun",Morning
+P083,Priya Ali,50,Tile Hill,Badminton: 2 Improver; Football: 1 Beginner,2,Balanced,"Wed, Fri",Morning
+P084,Dylan Rossi,21,Walsgrave,Basketball: 2 Improver; Swimming: 1 Beginner; Badminton: 2 Improver,3,Casual,"Tue, Sun",Evening
+P085,Meera Evans,23,Earlsdon,Football: 4 Advanced; Table Tennis: 3 Intermediate,4,Competitive,"Mon, Tue, Wed, Fri","Morning, Afternoon"
+P086,Gita Silva,20,Longford,Climbing: 4 Advanced,4,Balanced,"Mon, Tue, Wed, Sun",Evening
+P087,Kofi Morgan,22,Coundon,Futsal: 5 Competitive,5,Competitive,"Mon, Wed, Sat, Sun",Morning
+P088,Layla Wang,49,Foleshill,Climbing: 3 Intermediate; Badminton: 3 Intermediate,2,Casual,"Mon, Wed, Thu","Afternoon, Evening"
+P089,Bilal Wood,31,Westwood Heath,Pickleball: 5 Competitive,5,Balanced,"Mon, Thu, Sat, Sun","Afternoon, Evening"
+P090,Keira Brown,30,Tile Hill,Basketball: 1 Beginner; Squash: 3 Intermediate,1,Competitive,"Mon, Thu, Sat, Sun",Evening
+P091,Orla Sharma,32,Stoke,Tennis: 2 Improver; Cricket: 2 Improver; Football: 5 Competitive,3,Competitive,"Mon, Wed",Afternoon
+P092,Nathan Campbell,48,Longford,Boxing: 3 Intermediate; Badminton: 2 Improver,2,Casual,"Tue, Sat, Sun",Evening
+P093,Oliver Roberts,21,City Centre,Padel: 2 Improver; Swimming: 2 Improver; Basketball: 4 Advanced,3,Balanced,"Tue, Fri, Sun","Afternoon, Evening"
+P094,George Evans,33,Coundon,Basketball: 3 Intermediate; Running: 3 Intermediate,3,Casual,"Tue, Sat",Afternoon
+P095,Rhys Rossi,41,Cheylesmore,Badminton: 5 Competitive; Squash: 3 Intermediate; Boxing: 4 Advanced,3,Balanced,"Mon, Wed, Thu, Sat","Morning, Afternoon"
+P096,Hugo Harris,32,Walsgrave,Badminton: 2 Improver; Cricket: 4 Advanced; Padel: 1 Beginner,2,Competitive,"Wed, Fri",Morning
+P097,Holly Wang,22,Longford,Climbing: 3 Intermediate; Basketball: 2 Improver,2,Casual,"Mon, Tue, Sat, Sun",Afternoon
+P098,Uma Sharma,24,Walsgrave,Volleyball: 1 Beginner,2,Balanced,"Mon, Fri, Sat, Sun",Evening
+P099,Harry Kowalski,25,Canley,Volleyball: 2 Improver; Badminton: 2 Improver,2,Balanced,"Mon, Thu",Evening
+P100,Tess Thomas,21,Cheylesmore,Badminton: 3 Intermediate; Football: 1 Beginner,2,Balanced,"Mon, Thu, Fri, Sun",Evening

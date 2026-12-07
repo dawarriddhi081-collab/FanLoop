@@ -1,0 +1,145 @@
+// Shared helpers for the player app and the venue dashboard.
+(function () {
+  const FL = window.FL;
+
+  FL.SKILLS = { 1: "Beginner", 2: "Improver", 3: "Intermediate", 4: "Advanced", 5: "Competitive" };
+  FL.SOCIAL = { casual: "Casual", balanced: "Balanced", competitive: "Competitive" };
+  FL.DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  FL.TIMES = ["Morning", "Afternoon", "Evening"];
+
+  // Everything that came from a person goes through this before it reaches the page.
+  FL.esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  const pad = (n) => String(n).padStart(2, "0");
+  FL.hour = (h) => `${pad(h)}:00`;
+  FL.money = (pence) => (pence ? "£" + (pence / 100).toFixed(2) : "Free");
+  FL.iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  FL.inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return FL.iso(d); };
+  FL.date = (iso) => new Date(iso + "T12:00:00")
+    .toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  FL.isUpcoming = (date, hour) => new Date(`${date}T${pad(hour)}:00:00`) > new Date();
+  FL.options = (pairs, selected) => pairs.map(([value, label]) =>
+    `<option value="${FL.esc(value)}" ${String(value) === String(selected) ? "selected" : ""}>${FL.esc(label)}</option>`).join("");
+  FL.hourOptions = (from, to, selected) =>
+    FL.options(Array.from({ length: to - from + 1 }, (_, i) => [from + i, FL.hour(from + i)]), selected);
+
+  FL.logo = `<svg class="logo-mark" viewBox="0 0 48 28" aria-hidden="true">
+    <circle cx="16" cy="14" r="10.5"/><circle cx="32" cy="14" r="10.5"/></svg>`;
+
+  FL.toast = function (message, isError) {
+    const old = document.querySelector(".toast");
+    if (old) old.remove();
+    const el = document.createElement("div");
+    el.className = "toast" + (isError ? " error" : "");
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.textContent = message;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  };
+
+  // Run an action and show any problem to the user instead of failing silently.
+  FL.try = async function (action) {
+    try { return await action(); } catch (error) { FL.toast(error.message, true); return undefined; }
+  };
+
+  FL.closeSheet = () => { const el = document.querySelector(".sheet-wrap"); if (el) el.remove(); };
+
+  // A panel that slides up on phones and sits in the middle on larger screens.
+  FL.sheet = function (title, html) {
+    FL.closeSheet();
+    const wrap = document.createElement("div");
+    wrap.className = "sheet-wrap";
+    wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${FL.esc(title)}">
+      <header><h2>${FL.esc(title)}</h2><button class="icon-btn" data-close aria-label="Close">&times;</button></header>
+      <div class="sheet-body">${html}</div></div>`;
+    wrap.addEventListener("click", (e) => { if (e.target === wrap || e.target.closest("[data-close]")) FL.closeSheet(); });
+    document.body.appendChild(wrap);
+    return wrap.querySelector(".sheet-body");
+  };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") FL.closeSheet(); });
+
+  function isSecretKey(key) {
+    if (key.startsWith("sb_secret_")) return true;
+    try {
+      return JSON.parse(atob(key.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role";
+    } catch (e) { return false; }
+  }
+
+  FL.createApi = async function (role) {
+    const config = window.FANLOOP_CONFIG || {};
+    if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) return FL.createDemoApi(role);
+    if (isSecretKey(config.SUPABASE_ANON_KEY)) {
+      throw new Error("config.js holds a SECRET key. Remove it, rotate it in Supabase and use the anon key.");
+    }
+    return FL.createSupabaseApi(role, config);
+  };
+
+  // The login page. role is "player" or "manager".
+  FL.renderLogin = function (root, api, role, onSignedIn) {
+    const manager = role === "manager";
+    const demo = api.mode === "demo";
+    // "Find my match" on the website links here with ?new to open sign-up directly.
+    let creating = !manager && new URLSearchParams(location.search).has("new");
+    if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+
+    function draw() {
+      const accounts = demo ? api.demoEmails() : [];
+      root.innerHTML = `
+      <main class="login">
+        <a class="brand" href="../${manager ? "venues" : "index"}.html">${FL.logo}<span>Fan Loop</span></a>
+        <div class="card login-card">
+          <p class="eyebrow">${manager ? "Venue owners and managers" : "Players"}</p>
+          <h1>${creating ? "Create your account" : manager ? "Venue login" : "Player login"}</h1>
+          <form id="login-form" novalidate>
+            ${creating ? `<label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>` : ""}
+            <label>Email<input name="email" type="email" autocomplete="username" required
+              ${demo && !creating ? `list="demo-emails" value="${FL.esc(accounts[0].email)}"` : ""}></label>
+            ${demo && !creating ? `<datalist id="demo-emails">${accounts.map((a) =>
+              `<option value="${FL.esc(a.email)}">${FL.esc(a.name)}</option>`).join("")}</datalist>` : ""}
+            <label>Password<input name="password" type="password" minlength="8"
+              autocomplete="${creating ? "new-password" : "current-password"}"
+              ${demo ? 'disabled placeholder="Not needed in demo mode"' : "required"}></label>
+            <button class="btn primary wide" type="submit">${creating ? "Create account" : "Log in"}</button>
+          </form>
+          ${manager
+            ? `<p class="muted small">Venue accounts are set up by the Fan Loop team.</p>`
+            : `<button class="link" id="toggle">${creating ? "I already have an account" : "New here? Create account"}</button>`}
+          ${demo ? `<p class="note">Demo mode: made-up data, saved only in this browser.
+            Passwords start working when Supabase is connected.</p>` : ""}
+        </div>
+      </main>`;
+
+      const toggle = root.querySelector("#toggle");
+      if (toggle) toggle.onclick = () => { creating = !creating; draw(); };
+
+      root.querySelector("#login-form").onsubmit = async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        if (!form.reportValidity()) return;
+        const f = new FormData(form);
+        const button = form.querySelector("button[type=submit]");
+        button.disabled = true;
+        await FL.try(async () => {
+          if (!creating) {
+            await api.signIn(f.get("email"), f.get("password"));
+            return onSignedIn();
+          }
+          const result = await api.signUp(f.get("email"), f.get("password"), f.get("name"));
+          if (result.needsConfirmation) {
+            creating = false;
+            draw();
+            return FL.toast("Check your email to confirm your account, then log in.");
+          }
+          return onSignedIn();
+        });
+        button.disabled = false;
+      };
+    }
+    draw();
+  };
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("../sw.js").catch(() => {});
+  }
+})();
