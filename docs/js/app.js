@@ -3,6 +3,9 @@
   const FL = window.FL;
   const { esc } = FL;
   const root = document.getElementById("app");
+  // web/ is the website layout; app/ is the phone-style app. Same accounts and screens.
+  const web = document.body.classList.contains("web");
+  const column = web ? "web-body" : "app-body";
   const TYPES = ["Large leisure centre", "Mid-size sports centre", "Specialist club"];
   let api;
 
@@ -18,9 +21,12 @@
     const me = await FL.try(() => api.me());
     root.className = "";
     if (!me) return FL.renderLogin(root, api, start);
-    if (me.role === "manager") return FL.startManager(root, api, me, logOut);
+    if (me.role === "manager") {
+      root.className = web ? "" : "app-body";
+      return FL.startManager(root, api, me, logOut);
+    }
     if (!me.profile && me.wants_venue) return renderVenueSetup(me);
-    root.className = "app-body";
+    root.className = column;
     return FL.try(() => FL.startPlayer(root, api, me, logOut));
   }
 
@@ -31,7 +37,7 @@
   }
 
   function renderVenueSetup(me) {
-    root.className = "app-body";
+    root.className = column;
     root.innerHTML = `
       <header class="topbar"><span class="brand">${FL.logo}<span>Fan Loop</span></span>
         <button class="link" id="out">Log out</button></header>

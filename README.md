@@ -8,7 +8,7 @@ managers. All venues, people and prices are made up.
 | Folder | Contents |
 |---|---|
 | `data/` | The two datasets: `customer_profiles.csv` and `sports_arenas.csv` |
-| `docs/` | The website, player app (`app/`, for players and venues). GitHub Pages serves this folder |
+| `docs/` | The website, player app (`app/`) and signed-in website (`web/`). GitHub Pages serves this folder |
 | `supabase/` | `schema.sql`: tables, security rules and matching |
 | `private/` | **Never upload.** `logins.csv` (demo passwords) and `seed.sql` (loads the demo data) |
 | `scripts/` | Regenerates the demo data |
@@ -85,7 +85,8 @@ If you upload by dragging files onto github.com instead, `.gitignore` is not app
 | Website | `https://dawarriddhi081-collab.github.io/FanLoop/` |
 | App | `https://dawarriddhi081-collab.github.io/FanLoop/app/` |
 
-Players and venues both create accounts and log in through the same screen, reached from either link.
+Players and venues use the same accounts on both. The website's buttons open `web/` (website layout);
+the app link opens `app/` (phone-style layout).
 On a phone, open the app link and choose **Add to Home Screen**.
 
 ## How matching works

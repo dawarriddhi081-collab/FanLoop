@@ -190,3 +190,29 @@ th { color: var(--muted); font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .chip, .slot { transition: background-color 0.15s, border-color 0.15s; }
 }
+
+/* ---------- website layout, signed in (web/) ---------- */
+.web-body { display: flex; flex-direction: column; min-height: 100vh; }
+.web-body .topbar, .web-body .tabbar, .web-body .screen { width: 100%; max-width: 1040px; margin: 0 auto; }
+.web-body .topbar { order: 0; border-bottom: 0; padding-top: 16px; }
+.web-body .tabbar {
+  order: 1; position: static; display: flex; gap: 4px; overflow-x: auto;
+  background: none; border-top: 0; border-bottom: 1px solid var(--line); padding: 0 16px;
+}
+.web-body .tabbar button { flex-direction: row; gap: 8px; white-space: nowrap; font-size: 0.95rem; padding: 12px 14px; border-bottom: 3px solid transparent; }
+.web-body .tabbar button:hover { color: var(--text); }
+.web-body .tabbar button.active { color: var(--purple-light); border-bottom-color: var(--purple); }
+.web-body .screen {
+  order: 2; padding: 24px 16px 60px; display: grid; align-content: start; align-items: start; column-gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+}
+.web-body .screen > * { grid-column: 1 / -1; min-width: 0; }
+.web-body .screen > article.card { grid-column: auto; align-self: stretch; }
+.web-body .screen > label { max-width: 360px; }
+.web-body .screen > #form, .web-body .screen > #venue, .web-body .screen > .btn.wide { max-width: 640px; }
+.web-body .screen > .link { justify-self: start; }
+@media (max-width: 560px) {
+  .web-body .tabbar svg { display: none; }
+  .web-body .tabbar { padding: 0 6px; }
+  .web-body .tabbar button { padding: 10px 9px; font-size: 0.85rem; }
+}
