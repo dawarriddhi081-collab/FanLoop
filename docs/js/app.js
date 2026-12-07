@@ -32,6 +32,7 @@
 
   async function logOut() {
     FL.closeSheet();
+    await FL.push.forget(api);
     await FL.try(() => api.signOut());
     await start();
   }

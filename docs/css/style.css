@@ -267,3 +267,9 @@ body:not(.web) .web-only { display: none; }
   .web .login { gap: 20px; }
   .web .login-pitch { display: none; }
 }
+
+/* ---------- notifications card (app only) ---------- */
+.notify { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notify p { margin: 0; }
+.notify .btn { flex: none; }
+#notify:empty { display: none; }

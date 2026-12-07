@@ -76,6 +76,9 @@
 
       async signOut() { await db.auth.signOut({ scope: "local" }); },
       registerVenue: (venue) => rpc("register_venue", { p: venue }),
+      savePush: (endpoint, p256dh, auth) =>
+        rpc("save_push_subscription", { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth }),
+      removePush: (endpoint) => rpc("delete_push_subscription", { p_endpoint: endpoint }),
 
       sports: () => run(db.from("sports").select("*").order("name")),
       saveProfile: (profile) => rpc("save_player_profile", { p: profile }),

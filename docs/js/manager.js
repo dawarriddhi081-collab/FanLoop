@@ -78,6 +78,7 @@ window.FL.startManager = async function (root, api, me, logOut) {
     const top = Math.max(1, ...Object.values(bySport));
 
     panel.innerHTML = `
+      <div id="notify"></div>
       <div class="stats">
         <div class="card stat"><span class="muted small">Takings (demo)</span><b>£${(takings / 100).toFixed(2)}</b></div>
         <div class="card stat"><span class="muted small">Court bookings, next 7 days</span><b>${week.length}</b></div>
@@ -96,6 +97,7 @@ window.FL.startManager = async function (root, api, me, logOut) {
             || `<li class="empty">Nothing booked yet.</li>`}</ul>
         </section>
       </div>`;
+    FL.push.card(panel.querySelector("#notify"), api);
   }
 
   // ---------------------------------------------------------------- courts

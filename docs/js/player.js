@@ -94,6 +94,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
         </div>
       </aside>
       <section class="results">
+      <div id="notify"></div>
       <p class="muted small app-only">You: ${level} · confidence ${me.profile.confidence}/5 · ${FL.SOCIAL[me.profile.social]}</p>
       <h2 class="web-only">${list.length} players for ${esc(sportName(state.sport))} <span class="muted small">· your level: ${level}</span></h2>
       <div class="cards">
@@ -123,6 +124,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
         </article>`;
       }).join("") : `<p class="empty">No one else plays this yet. Try another sport.</p>`}
       </div></section></div>`;
+
+    FL.push.card(screen.querySelector("#notify"), api, { onlyIfOff: true });
 
     screen.onclick = async (e) => {
       if (e.target.closest("[data-go]")) return show("profile");
@@ -377,10 +380,12 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       ${FL.pageHead("Your profile", "Keep this accurate to get better matches.")}
       <div class="page narrow"><section class="results">
       <p class="muted small">${esc(me.email)}</p>
+      <div id="notify"></div>
       <div id="form"></div>
       <button class="btn wide" id="out">Log out</button>
       ${api.mode === "demo" ? `<button class="link" id="reset">Reset demo data</button>` : ""}
       </section></div>`;
+    FL.push.card(screen.querySelector("#notify"), api);
     profileForm(screen.querySelector("#form"), "Save changes", async () => {
       me = await api.me();
       FL.toast("Profile saved");

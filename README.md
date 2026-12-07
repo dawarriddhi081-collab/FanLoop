@@ -89,6 +89,16 @@ Players and venues use the same accounts on both. The website's buttons open `we
 the app link opens `app/` (phone-style layout).
 On a phone, open the app link and choose **Add to Home Screen**.
 
+## Phone notifications
+
+1. Run `supabase/notifications.sql` in the SQL Editor.
+2. Under **Edge Functions**, deploy a new function **Via Editor**, name it `send-push` and paste in
+   `supabase/functions/send-push/index.ts`.
+3. Turn JWT verification off for that function.
+4. Under **Edge Function Secrets**, add `VAPID_PRIVATE_KEY` with the `privateKey` value from
+   `private/vapid.json`. Never put it in GitHub.
+5. On a phone, open the app (iPhone: add it to the Home Screen first) and tap **Turn on**.
+
 ## How matching works
 
 Both players must play the sport. Then: skill 50%, confidence 25%, social preference 25%
