@@ -31,17 +31,18 @@ window.FL.startManager = async function (root, api, me, logOut) {
 
   function render() {
     root.innerHTML = `
-      <header class="topbar dash-top"><span class="brand">${FL.logo}<span>Fan Loop</span></span>
-        <span class="row"><span class="muted small">${esc(me.name)}</span><button class="btn" id="out">Log out</button></span></header>
+      ${FL.topbar(me.name, `<span class="muted small">${esc(me.name)}</span><button class="btn" data-logout>Log out</button>`)}
       <div class="dash">
-        <p class="eyebrow" style="margin-top:14px">${esc(data.venue.type)}</p>
-        <h1>${esc(data.venue.name)}</h1>
-        <p class="muted small">${esc(data.venue.address)}</p>
-        <nav class="dash-tabs" aria-label="Sections">${TABS.map(([id, label]) =>
-          `<button class="chip ${state.tab === id ? "on" : ""}" data-tab="${id}">${label}</button>`).join("")}</nav>
-        <main id="panel"></main>
-      </div>`;
-    root.querySelector("#out").onclick = logOut;
+        ${FL.pageHead(data.venue.name, data.venue.address, data.venue.type)}
+        <p class="muted small app-only">${esc(data.venue.address)}</p>
+        <div class="page">
+          <aside class="side"><nav class="dash-tabs" aria-label="Sections">${TABS.map(([id, label]) =>
+            `<button class="chip ${state.tab === id ? "on" : ""}" data-tab="${id}">${label}</button>`).join("")}</nav></aside>
+          <main class="results" id="panel"></main>
+        </div>
+      </div>
+      ${FL.footer}`;
+    FL.wireLogout(root, logOut);
     root.querySelector(".dash-tabs").onclick = (e) => {
       const button = e.target.closest("[data-tab]");
       if (button) { state.tab = button.dataset.tab; refresh(); }

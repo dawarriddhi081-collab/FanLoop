@@ -27,14 +27,16 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
 
   function renderSetup() {
     root.innerHTML = `
-      <header class="topbar"><span class="brand">${FL.logo}<span>Fan Loop</span></span>
-        <button class="link" id="out">Log out</button></header>
+      ${FL.topbar(me.name, `<button class="link" data-logout>Log out</button>`)}
       <main class="screen">
-        <h1>Set up your profile</h1>
-        <p class="muted">This is how we find people at your level.</p>
-        <div id="form"></div>
-      </main>`;
-    root.querySelector("#out").onclick = logOut;
+        ${FL.pageHead("Set up your profile", "This is how we find people at your level.")}
+        <div class="page narrow"><section class="results">
+          <p class="muted app-only">This is how we find people at your level.</p>
+          <div id="form"></div>
+        </section></div>
+      </main>
+      ${FL.footer}`;
+    FL.wireLogout(root, logOut);
     profileForm(root.querySelector("#form"), "Find my matches", async () => {
       me = await api.me();
       await start();
@@ -42,13 +44,13 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
   }
 
   function renderShell() {
+    const nav = `<nav class="tabbar" aria-label="Main">${TABS.map(([id, label, icon]) =>
+      `<button data-tab="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${label}</button>`).join("")}</nav>`;
     root.innerHTML = `
-      <header class="topbar"><span class="brand">${FL.logo}<span>Fan Loop</span></span>
-        <span class="muted small">Hi, ${esc(me.name.split(" ")[0])}</span></header>
+      ${FL.topbar(me.name, `<span class="muted small">Hi, ${esc(me.name.split(" ")[0])}</span>`, nav)}
       <main class="screen" id="screen"></main>
-      <nav class="tabbar" aria-label="Main">${TABS.map(([id, label, icon]) =>
-        `<button data-tab="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${label}</button>`).join("")}
-      </nav>`;
+      ${FL.footer}`;
+    FL.wireLogout(root, logOut);
     root.querySelector(".tabbar").onclick = (e) => {
       const button = e.target.closest("[data-tab]");
       if (button) show(button.dataset.tab);
@@ -77,11 +79,24 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     const level = FL.SKILLS[me.profile.sports[state.sport]];
 
     screen.innerHTML = `
-      <h1>Your matches</h1>
-      <div class="chips scroll">${mine.map((id) =>
-        `<button class="chip ${id === state.sport ? "on" : ""}" data-sport="${esc(id)}">${esc(sportName(id))}</button>`).join("")}
-      </div>
-      <p class="muted small">You: ${level} · confidence ${me.profile.confidence}/5 · ${FL.SOCIAL[me.profile.social]}</p>
+      ${FL.pageHead("Your matches", "Players ranked by how well they fit the way you play.")}
+      <div class="page">
+      <aside class="side">
+        <div class="card me-card web-only">
+          <div class="avatar">${esc(FL.initials(me.name))}</div>
+          <h3>${esc(me.name)}</h3>
+          <p class="muted small">${esc(me.profile.area)} · confidence ${me.profile.confidence}/5 · ${FL.SOCIAL[me.profile.social]}</p>
+          <button class="btn wide" data-go="profile">Edit profile</button>
+        </div>
+        <p class="eyebrow web-only">Sport</p>
+        <div class="chips scroll">${mine.map((id) =>
+          `<button class="chip ${id === state.sport ? "on" : ""}" data-sport="${esc(id)}">${esc(sportName(id))}</button>`).join("")}
+        </div>
+      </aside>
+      <section class="results">
+      <p class="muted small app-only">You: ${level} · confidence ${me.profile.confidence}/5 · ${FL.SOCIAL[me.profile.social]}</p>
+      <h2 class="web-only">${list.length} players for ${esc(sportName(state.sport))} <span class="muted small">· your level: ${level}</span></h2>
+      <div class="cards">
       ${list.length ? list.map((m) => {
         const days = m.days.filter((d) => me.profile.days.includes(d));
         const action = {
@@ -106,9 +121,11 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
             ${action}
           </div>
         </article>`;
-      }).join("") : `<p class="empty">No one else plays this yet. Try another sport.</p>`}`;
+      }).join("") : `<p class="empty">No one else plays this yet. Try another sport.</p>`}
+      </div></section></div>`;
 
     screen.onclick = async (e) => {
+      if (e.target.closest("[data-go]")) return show("profile");
       const sport = e.target.closest("[data-sport]");
       if (sport) { state.sport = sport.dataset.sport; return show("matches"); }
       const invite = e.target.closest("[data-invite]");
@@ -139,8 +156,10 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       .sort((a, b) => (b.venue.area === me.profile.area) - (a.venue.area === me.profile.area));
 
     screen.innerHTML = `
-      <h1>Book a court</h1>
-      <label>Sport<select id="court-sport">${FL.options(sports.map((s) => [s.id, s.name]), state.courtSport)}</select></label>
+      ${FL.pageHead("Book a court", "Choose a sport, then a venue and a time.")}
+      <div class="page">
+      <aside class="side"><label>Sport<select id="court-sport">${FL.options(sports.map((s) => [s.id, s.name]), state.courtSport)}</select></label></aside>
+      <section class="results"><div class="cards">
       ${found.length ? found.map(({ venue, courts }) => `
         <article class="card">
           <h3>${esc(venue.name)}</h3>
@@ -152,7 +171,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
             <span>${esc(c.name)}<br><span class="muted small">${FL.money(c.price_pence)} an hour</span></span>
             <button class="btn" data-court="${esc(c.id)}">Book</button></li>`).join("")}
           </ul>
-        </article>`).join("") : `<p class="empty">No courts for this sport yet.</p>`}`;
+        </article>`).join("") : `<p class="empty">No courts for this sport yet.</p>`}
+      </div></section></div>`;
 
     screen.querySelector("#court-sport").onchange = (e) => { state.courtSport = e.target.value; show("courts"); };
     screen.onclick = (e) => {
@@ -239,11 +259,16 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     const list = events.filter((e) => state.eventFilter === "all" || mine[e.sport_id]);
 
     screen.innerHTML = `
-      <h1>Events</h1>
-      <div class="chips">
-        <button class="chip ${state.eventFilter === "mine" ? "on" : ""}" data-filter="mine">My sports</button>
-        <button class="chip ${state.eventFilter === "all" ? "on" : ""}" data-filter="all">All sports</button>
-      </div>
+      ${FL.pageHead("Events", "Coached sessions, socials and mini leagues near you.")}
+      <div class="page">
+      <aside class="side">
+        <p class="eyebrow web-only">Show</p>
+        <div class="chips">
+          <button class="chip ${state.eventFilter === "mine" ? "on" : ""}" data-filter="mine">My sports</button>
+          <button class="chip ${state.eventFilter === "all" ? "on" : ""}" data-filter="all">All sports</button>
+        </div>
+      </aside>
+      <section class="results"><div class="cards">
       ${list.length ? list.map((e) => {
         const venue = venues.find((v) => v.id === e.venue_id);
         const lead = venue.staff.find((s) => s.id === e.staff_id);
@@ -264,7 +289,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
               : `<button class="btn primary" data-join="${esc(e.id)}" ${left > 0 ? "" : "disabled"}>Join · ${FL.money(e.price_pence)}</button>`}
           </div>
         </article>`;
-      }).join("") : `<p class="empty">Nothing coming up for your sports. Try All sports.</p>`}`;
+      }).join("") : `<p class="empty">Nothing coming up for your sports. Try All sports.</p>`}
+      </div></section></div>`;
 
     screen.onclick = (e) => {
       const filter = e.target.closest("[data-filter]");
@@ -295,7 +321,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     const refunded = activity.filter((a) => a.status === "cancelled");
 
     screen.innerHTML = `
-      <h1>My Loop</h1>
+      ${FL.pageHead("My Loop", "Your invites, connections and bookings.")}
+      <div class="page split"><section>
       <h2>Invites for you</h2>
       ${incoming.length ? incoming.map((r) => `<article class="card">
         <p><b>${esc(r.name)}</b> wants to play ${esc(sportName(r.sport_id))}</p>
@@ -312,6 +339,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
         : `<p class="empty">Accepted invites appear here.</p>`}
       ${sent.length ? `<p class="muted small">Waiting on: ${sent.map((r) => esc(r.name)).join(", ")}</p>` : ""}
 
+      </section><section>
       <h2>Coming up</h2>
       ${coming.length ? coming.map((a) => `<article class="card">
         <p class="eyebrow">${FL.date(a.on_date)} · ${FL.hour(a.start_hour)}</p>
@@ -321,7 +349,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       </article>`).join("") : `<p class="empty">No bookings yet. Try Courts or Events.</p>`}
 
       ${refunded.length ? `<h2>Cancelled</h2><ul class="list card">${refunded.map((a) =>
-        `<li class="small">${esc(a.title)}, ${FL.date(a.on_date)} <span class="muted">· ${FL.money(a.amount_pence)} refunded (demo)</span></li>`).join("")}</ul>` : ""}`;
+        `<li class="small">${esc(a.title)}, ${FL.date(a.on_date)} <span class="muted">· ${FL.money(a.amount_pence)} refunded (demo)</span></li>`).join("")}</ul>` : ""}
+      </section></div>`;
 
     screen.onclick = async (e) => {
       const button = e.target.closest("button");
@@ -345,11 +374,13 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
   async function viewProfile(screen) {
     screen.onclick = null;
     screen.innerHTML = `
-      <h1>Your profile</h1>
+      ${FL.pageHead("Your profile", "Keep this accurate to get better matches.")}
+      <div class="page narrow"><section class="results">
       <p class="muted small">${esc(me.email)}</p>
       <div id="form"></div>
       <button class="btn wide" id="out">Log out</button>
-      ${api.mode === "demo" ? `<button class="link" id="reset">Reset demo data</button>` : ""}`;
+      ${api.mode === "demo" ? `<button class="link" id="reset">Reset demo data</button>` : ""}
+      </section></div>`;
     profileForm(screen.querySelector("#form"), "Save changes", async () => {
       me = await api.me();
       FL.toast("Profile saved");
@@ -386,12 +417,12 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       <fieldset><legend>Times</legend><div class="chips">${FL.TIMES.map((t) =>
         choice("times", t, t, p.times.includes(t), "checkbox")).join("")}</div></fieldset>
       <fieldset><legend>Your sports and skill level</legend>
-        ${categories.map((cat) => `<p class="eyebrow">${esc(cat)}</p>
+        <div class="sport-fields">${categories.map((cat) => `<div><p class="eyebrow">${esc(cat)}</p>
           ${sports.filter((s) => s.category === cat).map((s) => `<div class="sport-row">
             <span>${esc(s.name)}</span>
             <select data-skill="${esc(s.id)}" aria-label="${esc(s.name)} skill">
               ${FL.options([["", "Don't play"], ...Object.entries(FL.SKILLS).map(([n, t]) => [n, `${n} ${t}`])], p.sports[s.id] || "")}
-            </select></div>`).join("")}`).join("")}
+            </select></div>`).join("")}</div>`).join("")}</div>
       </fieldset>
       <button class="btn primary wide" type="submit">${esc(label)}</button>
     </form>`;

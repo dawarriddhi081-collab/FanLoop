@@ -27,6 +27,26 @@
   FL.logo = `<svg class="logo-mark" viewBox="0 0 48 28" aria-hidden="true">
     <circle cx="16" cy="14" r="10.5"/><circle cx="32" cy="14" r="10.5"/></svg>`;
 
+  FL.initials = (name) => String(name || "?").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+
+  // Header, page banner and footer. "web-only" parts show on the website layout, "app-only" in the app.
+  FL.topbar = (name, appRight, nav = "") => `
+    <header class="topbar"><div class="bar-inner">
+      <a class="brand" href="../index.html">${FL.logo}<span>Fan Loop</span></a>
+      ${nav}
+      <span class="app-only row">${appRight}</span>
+      <span class="user web-only"><span class="avatar mini">${FL.esc(FL.initials(name))}</span>
+        <span class="who">${FL.esc(name)}</span><button class="btn" data-logout>Log out</button></span>
+    </div></header>`;
+  FL.pageHead = (title, text, eyebrow) => `
+    <div class="page-head"><div class="inner">
+      ${eyebrow ? `<p class="eyebrow">${FL.esc(eyebrow)}</p>` : ""}
+      <h1>${FL.esc(title)}</h1>
+      ${text ? `<p class="muted web-only">${FL.esc(text)}</p>` : ""}
+    </div></div>`;
+  FL.footer = `<footer class="site-footer web-only">Fan Loop prototype. No real payments are taken.</footer>`;
+  FL.wireLogout = (root, logOut) => root.querySelectorAll("[data-logout]").forEach((b) => { b.onclick = logOut; });
+
   FL.toast = function (message, isError) {
     const old = document.querySelector(".toast");
     if (old) old.remove();
@@ -91,6 +111,11 @@
       root.innerHTML = `
       <main class="login">
         <a class="brand" href="../index.html">${FL.logo}<span>Fan Loop</span></a>
+        <div class="login-pitch web-only">
+          <h2>Play with people at <em>your level.</em></h2>
+          <p class="muted">Players are matched on skill, confidence and social preference.
+            Venues manage courts, events and bookings in the same place.</p>
+        </div>
         <div class="card login-card">
           <h1>${creating ? "Create your account" : "Log in"}</h1>
           <p class="muted small">${creating ? "Which describes you?" : "For players and venues."}</p>

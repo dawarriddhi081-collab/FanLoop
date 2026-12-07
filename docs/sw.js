@@ -9,7 +9,7 @@ self.addEventListener("fetch", (event) => {
   // Never cache anything from Supabase or other sites.
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: "no-cache" }) // always check the server for a newer copy
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();

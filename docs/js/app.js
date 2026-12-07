@@ -39,11 +39,11 @@
   function renderVenueSetup(me) {
     root.className = column;
     root.innerHTML = `
-      <header class="topbar"><span class="brand">${FL.logo}<span>Fan Loop</span></span>
-        <button class="link" id="out">Log out</button></header>
+      ${FL.topbar(me.name, `<button class="link" data-logout>Log out</button>`)}
       <main class="screen">
-        <h1>Set up your venue</h1>
-        <p class="muted">Players will see these details. You can add courts next.</p>
+        ${FL.pageHead("Set up your venue", "Players will see these details. You can add courts next.")}
+        <div class="page narrow"><section class="results">
+        <p class="muted app-only">Players will see these details. You can add courts next.</p>
         <form id="venue" novalidate>
           <label>Venue name<input name="venue" required minlength="2" maxlength="80"></label>
           <label>Type<select name="type">${FL.options(TYPES.map((t) => [t, t]), "Specialist club")}</select></label>
@@ -52,8 +52,10 @@
           <label>Address<input name="address" required minlength="5" maxlength="200" autocomplete="street-address"></label>
           <button class="btn primary wide" type="submit">Create my venue</button>
         </form>
-      </main>`;
-    root.querySelector("#out").onclick = logOut;
+        </section></div>
+      </main>
+      ${FL.footer}`;
+    FL.wireLogout(root, logOut);
     const form = root.querySelector("#venue");
     form.onsubmit = async (e) => {
       e.preventDefault();

@@ -191,28 +191,79 @@ th { color: var(--muted); font-weight: 600; }
   .btn, .chip, .slot { transition: background-color 0.15s, border-color 0.15s; }
 }
 
+/* ---------- shared structure for both layouts ---------- */
+body:not(.web) .web-only { display: none; }
+.web .app-only { display: none; }
+.bar-inner { display: contents; }
+.app-only.row { margin: 0; }
+.page-head h1 { margin-bottom: 8px; }
+
 /* ---------- website layout, signed in (web/) ---------- */
-.web-body { display: flex; flex-direction: column; min-height: 100vh; }
-.web-body .topbar, .web-body .tabbar, .web-body .screen { width: 100%; max-width: 1040px; margin: 0 auto; }
-.web-body .topbar { order: 0; border-bottom: 0; padding-top: 16px; }
-.web-body .tabbar {
-  order: 1; position: static; display: flex; gap: 4px; overflow-x: auto;
-  background: none; border-top: 0; border-bottom: 1px solid var(--line); padding: 0 16px;
-}
-.web-body .tabbar button { flex-direction: row; gap: 8px; white-space: nowrap; font-size: 0.95rem; padding: 12px 14px; border-bottom: 3px solid transparent; }
-.web-body .tabbar button:hover { color: var(--text); }
-.web-body .tabbar button.active { color: var(--purple-light); border-bottom-color: var(--purple); }
-.web-body .screen {
-  order: 2; padding: 24px 16px 60px; display: grid; align-content: start; align-items: start; column-gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-}
-.web-body .screen > * { grid-column: 1 / -1; min-width: 0; }
-.web-body .screen > article.card { grid-column: auto; align-self: stretch; }
-.web-body .screen > label { max-width: 360px; }
-.web-body .screen > #form, .web-body .screen > #venue, .web-body .screen > .btn.wide { max-width: 640px; }
-.web-body .screen > .link { justify-self: start; }
-@media (max-width: 560px) {
-  .web-body .tabbar svg { display: none; }
-  .web-body .tabbar { padding: 0 6px; }
-  .web-body .tabbar button { padding: 10px 9px; font-size: 0.85rem; }
+.web #app { min-height: 100vh; display: flex; flex-direction: column; }
+
+.web .topbar { display: block; position: sticky; top: 0; z-index: 10; max-width: none; margin: 0; padding: 0;
+  background: rgba(7, 5, 11, 0.94); border-bottom: 1px solid var(--line); }
+.web .bar-inner { display: flex; align-items: center; gap: 32px; max-width: 1120px; margin: 0 auto; padding: 0 24px; min-height: 68px; }
+.web .tabbar { position: static; display: flex; gap: 4px; max-width: none; margin: 0; padding: 0; background: none; border: 0; overflow-x: auto; }
+.web .tabbar svg { display: none; }
+.web .tabbar button { flex-direction: row; white-space: nowrap; font-size: 0.95rem; padding: 8px 14px; border-radius: 999px; }
+.web .tabbar button:hover { color: var(--text); }
+.web .tabbar button.active { background: var(--surface-2); color: var(--text); }
+.web .user { display: flex; align-items: center; gap: 10px; margin-left: auto; white-space: nowrap; }
+.avatar.mini { width: 34px; height: 34px; font-size: 0.8rem; }
+
+.web .screen { flex: 1; padding: 0; }
+.web .dash { flex: 1; max-width: none; margin: 0; padding: 0; width: 100%; }
+
+.web .page-head { background: radial-gradient(circle at 78% 0%, #3b1480 0%, transparent 62%), var(--surface); border-bottom: 1px solid var(--line); }
+.web .page-head .inner { max-width: 1120px; margin: 0 auto; padding: 40px 24px 34px; }
+.web .page-head h1 { font-size: 2.3rem; }
+.web .page-head p { margin: 0; }
+.web .page-head .eyebrow { margin-bottom: 6px; }
+
+.web .page { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; align-items: start;
+  width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px 24px 56px; }
+.web .page.split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.web .page.narrow { grid-template-columns: minmax(0, 808px); justify-content: center; }
+.web .page h2:first-child { margin-top: 0; }
+.web .side { position: sticky; top: 92px; }
+.web .side .chips { flex-direction: column; flex-wrap: nowrap; gap: 6px; overflow: visible; }
+.web .side .chip { text-align: left; border-radius: 10px; padding: 10px 14px; }
+.web .side .dash-tabs { flex-direction: column; overflow: visible; padding: 0; }
+.web .me-card { text-align: center; }
+.web .me-card .avatar { margin: 0 auto 10px; width: 64px; height: 64px; font-size: 1.2rem; }
+
+.web .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.web .cards > .card { margin: 0; padding: 18px; }
+.web .cards > .empty { grid-column: 1 / -1; }
+.web .match { align-content: flex-start; }
+
+.web #form form, .web #venue { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+.web .sport-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; }
+
+.web .site-footer { margin-top: 0; }
+
+.web .login { flex: 1; flex-direction: row; flex-wrap: wrap; align-content: center; gap: 72px; position: relative; padding: 96px 24px 48px; }
+.web .login > .brand { position: absolute; top: 22px; left: max(24px, calc(50% - 536px)); }
+.web .login-pitch { max-width: 440px; }
+.web .login-pitch h2 { font-size: 2.8rem; margin: 0 0 14px; }
+.web .login-pitch em { font-style: normal; color: var(--purple-light); }
+.web .login-pitch p { font-size: 1.1rem; }
+
+@media (max-width: 820px) {
+  .web .bar-inner { flex-wrap: wrap; gap: 8px; padding: 12px 16px 8px; }
+  .web .tabbar { order: 3; flex-basis: 100%; }
+  .web .tabbar button { padding: 7px 10px; font-size: 0.85rem; }
+  .web .user .who, .web .user .avatar { display: none; }
+  .web .page-head .inner { padding: 24px 16px; }
+  .web .page-head h1 { font-size: 1.8rem; }
+  .web .page, .web .page.split, .web .page.narrow { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px 16px 40px; }
+  .web .side { position: static; min-width: 0; }
+  .web .me-card { display: none; }
+  .web .side .chips, .web .side .dash-tabs { flex-direction: row; overflow-x: auto; }
+  .web .cards { grid-template-columns: minmax(0, 1fr); }
+  .web #form form, .web #venue { padding: 16px; }
+  .web .sport-fields { grid-template-columns: minmax(0, 1fr); }
+  .web .login { gap: 20px; }
+  .web .login-pitch { display: none; }
 }
