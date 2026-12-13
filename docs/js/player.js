@@ -540,7 +540,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     const areas = window.FANLOOP_SEED.areas;
     const choice = (name, value, text, checked, type) =>
       `<label class="pick"><input type="${type}" name="${name}" value="${esc(value)}" ${checked ? "checked" : ""}><span>${esc(text)}</span></label>`;
-    const categories = [...new Set(sports.map((s) => s.category))];
+    const order = (c) => ["Racket", "Team"].indexOf(c) + 1 || 3;
+    const categories = [...new Set(sports.map((s) => s.category))].sort((a, b) => order(a) - order(b));
 
     holder.innerHTML = `<form class="stack" novalidate>
       <label>Name<input name="name" required maxlength="80" value="${esc(me.name)}"></label>
@@ -559,12 +560,16 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
         choice("times", t, t, p.times.includes(t), "checkbox")).join("")}</div></fieldset>
       <fieldset><legend>Your sports and skill level</legend>
         <p class="muted small">New to padel? Set Padel to 1 Beginner.</p>
-        <div class="sport-fields">${categories.map((cat) => `<div><p class="eyebrow">${esc(cat)}</p>
-          ${sports.filter((s) => s.category === cat).map((s) => `<div class="sport-row">
-            <span>${esc(s.name)}</span>
-            <select data-skill="${esc(s.id)}" aria-label="${esc(s.name)} skill">
-              ${FL.options([["", "Don't play"], ...Object.entries(FL.SKILLS).map(([n, t]) => [n, `${n} ${t}`])], p.sports[s.id] || "")}
-            </select></div>`).join("")}</div>`).join("")}</div>
+        ${categories.map((cat, i) => {
+          const list = sports.filter((s) => s.category === cat);
+          const open = i === 0 || list.some((s) => p.sports[s.id]);
+          return `<details class="sport-group" ${open ? "open" : ""}><summary>${esc(cat)} sports (${list.length})</summary>
+            <div class="sport-rows">${list.map((s) => `<div class="sport-row">
+              <span>${esc(s.name)}</span>
+              <select data-skill="${esc(s.id)}" aria-label="${esc(s.name)} skill">
+                ${FL.options([["", "Don't play"], ...Object.entries(FL.SKILLS).map(([n, t]) => [n, `${n} ${t}`])], p.sports[s.id] || "")}
+              </select></div>`).join("")}</div></details>`;
+        }).join("")}
       </fieldset>
       <button class="btn primary wide" type="submit">${esc(label)}</button>
     </form>`;

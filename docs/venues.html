@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fan Loop · For venues</title>
-  <meta name="description" content="Manage courts, opening hours, coaches, events and bookings at your venue with Fan Loop.">
+  <meta name="description" content="Fill quiet padel courts with women's beginner sessions, and manage courts, events and bookings.">
   <meta name="theme-color" content="#07050b">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="site-nav">
     <a class="brand" href="index.html">
       <svg class="logo-mark" viewBox="0 0 48 28" aria-hidden="true"><circle cx="16" cy="14" r="10.5"/><circle cx="32" cy="14" r="10.5"/></svg>
@@ -18,33 +19,36 @@
     <nav aria-label="Main">
       <a class="nav-link" href="index.html">For players</a>
       <a class="btn" href="web/index.html">Log in</a>
+      <a class="btn primary" href="web/index.html?new=venue">Create account</a>
     </nav>
   </header>
 
-  <main>
+  <main id="main">
     <div class="hero">
-      <div class="section single">
+      <div class="section">
         <div>
           <p class="eyebrow">For venue owners and managers</p>
           <h1>Your courts, <em>your schedule.</em></h1>
           <p class="lead">Fill quiet court time with women's beginner padel sessions, and manage courts, events and bookings in one place.</p>
           <div class="row wrap">
-            <a class="btn primary" href="web/index.html?new=venue">Create venue account</a>
+            <a class="btn primary big" href="web/index.html?new=venue">Create venue account</a>
+            <a class="btn big" href="web/index.html">Log in</a>
           </div>
         </div>
+        <img class="hero-photo" src="photos/padel.jpg" alt="Padel rackets and balls on a blue court" width="720" height="405">
       </div>
     </div>
 
     <section class="section">
       <h2>Bring new women into padel</h2>
-      <div class="three">
-        <article class="card"><h3>Pick a quiet slot</h3><p class="muted">Publish a women's beginner session on a padel court that would otherwise sit empty.</p></article>
-        <article class="card"><h3>Name your host</h3><p class="muted">Choose a woman coach or organiser to welcome the group and get the first game going.</p></article>
-        <article class="card"><h3>Gain regulars</h3><p class="muted">Each group of four can carry on playing together, and book your courts again.</p></article>
+      <div class="three steps">
+        <article class="card"><b class="num">1</b><h3>Pick a quiet slot</h3><p class="muted">Publish a women's beginner session on a padel court that would otherwise sit empty.</p></article>
+        <article class="card"><b class="num">2</b><h3>Name your host</h3><p class="muted">Choose a woman coach or organiser to welcome the group and get the first game going.</p></article>
+        <article class="card"><b class="num">3</b><h3>Gain regulars</h3><p class="muted">Each group of four can carry on playing together, and book your courts again.</p></article>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section band">
       <h2>What you can manage</h2>
       <div class="three">
         <article class="card"><h3>Courts and opening hours</h3><p class="muted">Add courts, set prices and control when each one can be booked.</p></article>
@@ -52,8 +56,18 @@
         <article class="card"><h3>Bookings and payments</h3><p class="muted">One view of every booking, sign-up and payment at your venue.</p></article>
       </div>
     </section>
+
+    <section class="section cta">
+      <h2>List your venue</h2>
+      <p>Set up takes a few details: your venue, then your courts.</p>
+      <a class="btn primary big" href="web/index.html?new=venue">Create venue account</a>
+    </section>
   </main>
 
-  <footer class="site-footer">Fan Loop prototype. All venues, people and prices are made up, and no real payments are taken.</footer>
+  <footer class="site-footer">
+    <nav aria-label="Footer"><a href="index.html">For players</a><a href="venues.html">For venues</a>
+      <a href="app/index.html">Open the app</a><a href="web/index.html">Log in</a></nav>
+    <p>Fan Loop prototype. All venues, people and prices are made up, and no real payments are taken.</p>
+  </footer>
 </body>
 </html>
