@@ -83,10 +83,11 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
 
     const sessions = events.filter((e) => e.women_only).map((e) => {
       const group = members.filter((m) => m.event_id === e.id);
-      const others = group.filter((m) => !m.is_me);
-      const fit = others.length ? Math.round(others.reduce((sum, m) => sum + m.score, 0) / others.length) : null;
+      const scores = group.filter((m) => !m.is_me && m.score !== null).map((m) => m.score);
+      const fit = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : null;
       return { e, group, fit, full: e.joined >= e.capacity };
-    });
+    // sessions with someone on either side of a block are not offered
+    }).filter((s) => !s.group.some((m) => m.unavailable));
     // Your groups first, then the open groups that suit you best, then the full ones.
     const rank = (s) => (s.e.mine ? 0 : s.full ? 2 : 1);
     sessions.sort((a, b) => rank(a) - rank(b) || (b.fit ?? -1) - (a.fit ?? -1) ||
@@ -116,19 +117,30 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
           <h3>${esc(e.title)}</h3>
           <p class="muted small">${esc(venue.name)}, ${esc(venue.area)}${host ? ` · Host: ${esc(host.name)}` : ""}</p>
           <ul class="seats">
-            ${group.map((m) => `<li>
-              <span class="avatar mini">${esc(initials(m.name))}</span>
-              <span class="grow"><b>${m.is_me ? "You" : esc(m.name)}</b><br>
-                <span class="muted small">${FL.PADEL[m.experience] || "Experienced"} · confidence ${m.confidence}/5</span></span>
-              ${e.mine && !m.is_me ? ({
+            ${group.map((m) => {
+              if (!m.is_me && !m.name) {
+                return `<li><span class="avatar mini hidden-name">?</span>
+                  <span class="grow"><b>Player</b><br>
+                    <span class="muted small">${FL.PADEL[m.experience] || "Experienced"}</span></span></li>`;
+              }
+              const status = {
                 pending: `<span class="tag">Invite pending</span>`,
                 accepted: `<span class="tag good">Connected</span>`,
                 declined: `<span class="tag">Not this time</span>`,
-              }[m.request_status] || `<button class="btn" data-invite="${esc(m.player_id)}">Stay in touch</button>`) : ""}
-            </li>`).join("")}
+              }[m.request_status] || `<button class="btn" data-invite="${esc(m.player_id)}">Stay in touch</button>`;
+              return `<li>
+                <span class="avatar mini">${esc(initials(m.name))}</span>
+                <span class="grow"><b>${m.is_me ? "You" : esc(m.name)}</b><br>
+                  <span class="muted small">${FL.PADEL[m.experience] || "Experienced"} · confidence ${m.confidence}/5</span>
+                  ${m.is_me ? "" : `<br>${reportLink(m.player_id, m.name)}`}</span>
+                ${m.is_me ? "" : status}
+              </li>`;
+            }).join("")}
             ${Array.from({ length: empty }, () => `<li class="open"><span class="avatar mini">+</span><span class="muted small">Open place</span></li>`).join("")}
           </ul>
-          <p class="small">${fit === null ? "No one else yet." : `Your fit with this group: <b>${fit}%</b>`}</p>
+          <p class="small">${fit !== null ? `Your fit with this group: <b>${fit}%</b>` : group.some((m) => !m.is_me) ? "" : "No one else yet."}</p>
+          ${!e.mine && group.length ? `<p class="muted small">Names show once you join.</p>` : ""}
+          ${e.mine && group.some((m) => m.i_blocked) ? `<p class="note">Someone you blocked is in this session. You can cancel in My Loop.</p>` : ""}
           <div class="row between">
             <span class="muted small">${full ? "Group full" : `${empty} of ${e.capacity} places left`}</span>
             ${e.mine ? `<span class="tag good">You're in</span>`
@@ -139,6 +151,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       </div></section></div>`;
 
     screen.onclick = async (event) => {
+      if (event.target.closest("[data-report]")) return reportSheet(event.target.closest("[data-report]"));
       if (event.target.closest("[data-go]")) return show("profile");
       const invite = event.target.closest("[data-invite]");
       if (invite) {
@@ -181,8 +194,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
             <label class="check"><input type="checkbox" name="woman" required><span>I am a woman aged 18 or over.</span></label>
             <button class="btn primary wide" type="submit">Show me the groups</button>
           </form>
-          <p class="muted small">Women in these groups see your first name, last initial, experience and confidence.
-            Your email is shared only if you both agree.</p>
+          <p class="muted small">Before someone joins your group they see your experience only. After joining they see your
+            first name, last initial and confidence. Your email is shared only if you both agree.</p>
         </article>
       </section></div>`;
 
@@ -253,6 +266,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
             <span class="muted small">${days.length ? "Both free: " + days.join(", ") : "No shared days yet"}</span>
             ${action}
           </div>
+          <div class="full">${reportLink(m.player_id, m.name)}</div>
         </article>`;
       }).join("") : `<p class="empty">No one else plays this yet. Try another sport.</p>`}
       </div></section></div>`;
@@ -260,6 +274,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     FL.push.card(screen.querySelector("#notify"), api, { onlyIfOff: true });
 
     screen.onclick = async (e) => {
+      if (e.target.closest("[data-report]")) return reportSheet(e.target.closest("[data-report]"));
       if (e.target.closest("[data-go]")) return show("profile");
       const sport = e.target.closest("[data-sport]");
       if (sport) { state.sport = sport.dataset.sport; return show("matches"); }
@@ -275,6 +290,50 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       }
       return undefined;
     };
+  }
+
+  // ---------------------------------------------------------------- report and block
+
+  function reportLink(id, name) {
+    return `<button type="button" class="link quiet" data-report="${esc(id)}" data-name="${esc(name)}">Report or block</button>`;
+  }
+
+  function reportSheet(source) {
+    const { report: id, name } = source.dataset;
+    const body = FL.sheet("Report or block", `
+      <p>About <b>${esc(name)}</b></p>
+      <p class="muted small">They are not told.</p>
+      <form novalidate>
+        <label>What happened?<select name="reason">${FL.options([
+          ["uncomfortable", "Made me uncomfortable"], ["not_who_they_say", "Not who they say they are"],
+          ["no_show", "Did not turn up"], ["other", "Something else"]])}</select></label>
+        <label>Details (optional)<textarea name="details" rows="3" maxlength="500"></textarea></label>
+        <label class="check"><input type="checkbox" name="block" checked><span>Also block ${esc(name)}</span></label>
+        <button class="btn primary wide" type="submit">Send report</button>
+      </form>
+      <button class="btn wide danger" id="block-only">Block without reporting</button>
+      <p class="muted small">Blocking removes any invite or connection between you, and keeps you out of each other's
+        matches and new women's groups. If you are in danger, call 999.</p>`);
+    const done = async (message) => {
+      FL.closeSheet();
+      FL.toast(message);
+      await show(state.tab);
+    };
+    const form = body.querySelector("form");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      await FL.try(async () => {
+        await api.report(id, form.elements.reason.value, form.elements.details.value.trim(), form.elements.block.checked);
+        await done("Report saved for the Fan Loop team");
+      });
+      button.disabled = false;
+    };
+    body.querySelector("#block-only").onclick = () => FL.try(async () => {
+      await api.block(id);
+      await done(`${name} is blocked`);
+    });
   }
 
   // ---------------------------------------------------------------- courts
@@ -466,6 +525,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       ${incoming.length ? incoming.map((r) => `<article class="card">
         <p><b>${esc(r.name)}</b> wants to play ${esc(sportName(r.sport_id))}</p>
         <p class="muted small">Accepting shares your full name and email with each other.</p>
+        ${reportLink(r.other_id, r.name)}
         <div class="row">
           <button class="btn primary" data-accept="${esc(r.id)}">Accept</button>
           <button class="btn" data-decline="${esc(r.id)}">Decline</button>
@@ -473,7 +533,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
 
       <h2>Connections</h2>
       ${connected.length ? connected.map((r) => `<article class="card row between">
-        <span><b>${esc(r.name)}</b><br><span class="muted small">${esc(sportName(r.sport_id))}</span></span>
+        <span><b>${esc(r.name)}</b><br><span class="muted small">${esc(sportName(r.sport_id))}</span><br>
+          ${reportLink(r.other_id, r.name)}</span>
         <a class="btn" href="mailto:${esc(r.email)}">Email</a></article>`).join("")
         : `<p class="empty">Accepted invites appear here.</p>`}
       ${sent.length ? `<p class="muted small">Waiting on: ${sent.map((r) => esc(r.name)).join(", ")}</p>` : ""}
@@ -494,6 +555,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     screen.onclick = async (e) => {
       const button = e.target.closest("button");
       if (!button) return;
+      if (button.dataset.report) return reportSheet(button);
       const { accept, decline, cancel, kind } = button.dataset;
       if (!accept && !decline && !cancel) return;
       if (cancel && !confirm("Cancel this booking?")) return;
@@ -518,10 +580,12 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       <p class="muted small">${esc(me.email)}</p>
       <div id="notify"></div>
       <div id="form"></div>
+      <div id="blocked"></div>
       <button class="btn wide" id="out">Log out</button>
       ${api.mode === "demo" ? `<button class="link" id="reset">Reset demo data</button>` : ""}
       </section></div>`;
     FL.push.card(screen.querySelector("#notify"), api);
+    drawBlocked(screen.querySelector("#blocked"));
     profileForm(screen.querySelector("#form"), "Save changes", async () => {
       me = await api.me();
       FL.toast("Profile saved");
@@ -532,6 +596,23 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       if (!confirm("Wipe your demo changes and start again?")) return;
       api.resetDemo();
       logOut();
+    };
+  }
+
+  async function drawBlocked(holder) {
+    const blocked = await FL.try(() => api.blocks());
+    if (!blocked) return;
+    holder.innerHTML = blocked.length ? `<h2>Blocked players</h2><ul class="list card">${blocked.map((b) =>
+      `<li class="row between"><span>${esc(b.name)}</span>
+        <button class="btn" data-unblock="${esc(b.player_id)}">Unblock</button></li>`).join("")}</ul>` : "";
+    holder.onclick = async (e) => {
+      const button = e.target.closest("[data-unblock]");
+      if (!button) return;
+      button.disabled = true;
+      await FL.try(async () => {
+        await api.unblock(button.dataset.unblock);
+        await drawBlocked(holder);
+      });
     };
   }
 

@@ -17,6 +17,12 @@
     return parts.length < 2 ? parts[0] : `${parts[0]} ${parts[parts.length - 1][0]}.`;
   }
 
+  // Has either of these two blocked the other?
+  const isBlocked = (db, a, b) => (db.blocks || []).some((x) =>
+    (x.blocker_id === a && x.blocked_id === b) || (x.blocker_id === b && x.blocked_id === a));
+  // Venues made in this browser wait for approval; the sample ones are approved.
+  const approved = (db, venueId) => (db.venues.find((v) => v.id === venueId) || {}).approved !== false;
+
   function freshDatabase() {
     const db = copy(window.FANLOOP_SEED);
     db.events.forEach((e) => { e.event_date = inDays(e.days_ahead); delete e.days_ahead; });
@@ -92,6 +98,7 @@
         const role = db.managers.some((m) => m.id === a.id) ? "manager" : "player";
         return {
           id: a.id, role, name: a.name, email: a.email, venue_id: a.venue_id || null,
+          venue_approved: a.venue_id ? approved(db, a.venue_id) : null,
           wants_venue: role === "player" && !!a.wants_venue,
           profile: role === "player" && hasProfile(a)
             ? copy({ age: a.age, area: a.area, confidence: a.confidence, social: a.social,
@@ -128,7 +135,7 @@
         if (venue.address.trim().length < 5) fail("Enter the venue address");
         const id = newId();
         db.venues.push({ id, name: venue.name.trim(), type: venue.type, area: venue.area,
-                         address: venue.address.trim(), owner_id: a.id });
+                         address: venue.address.trim(), owner_id: a.id, approved: false });
         db.players = db.players.filter((p) => p.id !== a.id);
         db.managers.push({ id: a.id, email: a.email, name: a.name, venue_id: id });
         save(db);
@@ -166,20 +173,68 @@
         const me = player(db, sessionId);
         if (!me || !me.woman || !me.sports.padel) return [];
         const fit = (p) => ({ confidence: p.confidence, social: p.social, experience: p.sports.padel });
-        const open = db.events.filter((e) => e.women_only && e.status === "scheduled" && e.event_date >= inDays(0));
-        return open.flatMap((e) => db.signups
-          .filter((s) => s.event_id === e.id && s.status === "confirmed")
-          .map((s) => {
-            const p = player(db, s.player_id);
-            const request = db.requests.find((r) => r.sport_id === "padel" &&
+        const open = db.events.filter((e) => e.women_only && e.status === "scheduled" &&
+          e.event_date >= inDays(0) && approved(db, e.venue_id));
+        return open.flatMap((e) => {
+          const going = db.signups.filter((s) => s.event_id === e.id && s.status === "confirmed");
+          const joined = going.some((s) => s.player_id === me.id);
+          const members = going.map((s) => player(db, s.player_id));
+          const scores = members.filter((p) => p.id !== me.id).map((p) => window.FL.groupScore(fit(me), fit(p)));
+          const groupFit = scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : null;
+          return members.map((p) => {
+            const isMe = p.id === me.id;
+            const blocked = isBlocked(db, me.id, p.id);
+            // Nothing that identifies anyone until you have joined the group.
+            const visible = isMe || (joined && !blocked);
+            const request = visible && db.requests.find((r) => r.sport_id === "padel" &&
               ((r.from_id === me.id && r.to_id === p.id) || (r.from_id === p.id && r.to_id === me.id)));
             return {
-              event_id: e.id, player_id: p.id, is_me: p.id === me.id, name: shortName(p.name),
-              experience: p.sports.padel, confidence: p.confidence, social: p.social,
-              score: p.id === me.id ? null : window.FL.groupScore(fit(me), fit(p)),
+              event_id: e.id, player_id: visible ? p.id : null, is_me: isMe,
+              name: visible ? shortName(p.name) : null, experience: p.sports.padel,
+              confidence: visible ? p.confidence : null, social: visible ? p.social : null,
+              score: isMe ? null : visible ? window.FL.groupScore(fit(me), fit(p)) : joined ? null : groupFit,
               request_status: request ? request.status : null,
+              unavailable: blocked && !joined,
+              i_blocked: (db.blocks || []).some((x) => x.blocker_id === me.id && x.blocked_id === p.id),
             };
-          }));
+          });
+        });
+      },
+
+      async block(id) {
+        const db = read();
+        const me = myPlayer(db);
+        if (id === me.id || !player(db, id)) fail("That player cannot be blocked");
+        db.blocks = db.blocks || [];
+        if (!db.blocks.some((b) => b.blocker_id === me.id && b.blocked_id === id)) {
+          db.blocks.push({ blocker_id: me.id, blocked_id: id });
+        }
+        db.requests = db.requests.filter((r) =>
+          !((r.from_id === me.id && r.to_id === id) || (r.from_id === id && r.to_id === me.id)));
+        save(db);
+      },
+
+      async unblock(id) {
+        const db = read();
+        db.blocks = (db.blocks || []).filter((b) => !(b.blocker_id === sessionId && b.blocked_id === id));
+        save(db);
+      },
+
+      async blocks() {
+        const db = read();
+        return (db.blocks || []).filter((b) => b.blocker_id === sessionId)
+          .map((b) => ({ player_id: b.blocked_id, name: shortName(player(db, b.blocked_id).name) }))
+          .reverse();
+      },
+
+      async report(id, reason, details, block) {
+        const db = read();
+        const me = myPlayer(db);
+        if (id === me.id || !player(db, id)) fail("That player cannot be reported");
+        db.reports = db.reports || [];
+        db.reports.push({ reporter_id: me.id, reported_id: id, reason, details: details.slice(0, 500) });
+        save(db);
+        if (block) await this.block(id);
       },
 
       async matches(sport) {
@@ -188,7 +243,8 @@
         const shared = (p) => p.days.filter((d) => me.days.includes(d)).length +
                               p.times.filter((t) => me.times.includes(t)).length;
         return db.players
-          .filter((p) => p.id !== me.id && hasProfile(p) && me.sports[sport] && p.sports[sport])
+          .filter((p) => p.id !== me.id && hasProfile(p) && me.sports[sport] && p.sports[sport] &&
+            !isBlocked(db, me.id, p.id))
           .map((p) => {
             const request = db.requests.find((r) => r.sport_id === sport &&
               ((r.from_id === me.id && r.to_id === p.id) || (r.from_id === p.id && r.to_id === me.id)));
@@ -214,6 +270,7 @@
             [r.from_id, r.to_id].includes(me.id) && [r.from_id, r.to_id].includes(toId))) {
           fail("There is already a request between you for this sport");
         }
+        if (isBlocked(db, me.id, toId)) fail("You cannot invite this player");
         db.requests.push({ id: newId(), from_id: me.id, to_id: toId, sport_id: sport, status: "pending" });
         save(db);
       },
@@ -237,6 +294,7 @@
             return {
               id: r.id, incoming, sport_id: r.sport_id, status: r.status,
               name: open ? other.name : shortName(other.name), email: open ? other.email : null,
+              other_id: other.id,
             };
           })
           .reverse();
@@ -245,6 +303,7 @@
       async venues() {
         const db = read();
         return copy(db.venues)
+          .filter((v) => approved(db, v.id) || v.owner_id === sessionId)
           .map((v) => Object.assign(v, {
             courts: copy(db.courts.filter((c) => c.venue_id === v.id)).map((c) => Object.assign(c, {
               availability: copy(db.availability.filter((a) => a.court_id === c.id)),
@@ -257,7 +316,8 @@
       async events() {
         const db = read();
         return db.events
-          .filter((e) => e.status === "scheduled" && e.event_date >= inDays(0))
+          .filter((e) => e.status === "scheduled" && e.event_date >= inDays(0) && (approved(db, e.venue_id) ||
+            db.venues.some((v) => v.id === e.venue_id && v.owner_id === sessionId)))
           .map((e) => {
             const going = db.signups.filter((s) => s.event_id === e.id && s.status === "confirmed");
             return Object.assign(copy(e), { joined: going.length, mine: going.some((s) => s.player_id === sessionId) });
@@ -275,6 +335,7 @@
         const db = read();
         const me = myPlayer(db);
         const court = db.courts.find((c) => c.id === courtId && c.active) || fail("That court is not available");
+        if (!approved(db, court.venue_id)) fail("That venue is not open for bookings yet");
         if (!isFuture(date, hour) || date > inDays(60)) fail("Choose a time in the next 60 days");
         if (!db.availability.some((a) => a.court_id === courtId && a.weekday === weekdayOf(date) &&
             hour >= a.start_hour && hour < a.end_hour)) fail("The court is closed at that time");
@@ -308,6 +369,8 @@
         if (!e || e.status !== "scheduled" || !isFuture(e.event_date, e.start_hour)) fail("That event is not open");
         const going = db.signups.filter((s) => s.event_id === eventId && s.status === "confirmed");
         if (e.women_only && !me.woman) fail("This session is for women. Open Women's padel to join.");
+        if (!approved(db, e.venue_id)) fail("That venue is not open for bookings yet");
+        if (e.women_only && going.some((s) => isBlocked(db, me.id, s.player_id))) fail("This session is not available to you");
         if (going.some((s) => s.player_id === me.id)) fail("You have already joined this event");
         if (going.length >= e.capacity) fail("That event is full");
         const signup = { id: newId(), event_id: eventId, player_id: me.id,

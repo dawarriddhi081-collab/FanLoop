@@ -326,3 +326,11 @@ body:not(.web) .web-only { display: none; }
 .sport-group { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; padding: 0 12px; }
 .sport-group summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
 .sport-group[open] { padding-bottom: 6px; }
+
+/* ---------- safety ---------- */
+.link.quiet { font-size: 0.78rem; color: var(--muted); padding: 2px 0; }
+.avatar.hidden-name { background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; background: var(--bg); color: var(--text);
+  border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 1rem; resize: vertical; }
+.note.waiting { margin: 12px 0 0; }
+.web .note.waiting { margin: 20px var(--gutter) 0; }

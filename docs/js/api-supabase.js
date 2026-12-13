@@ -85,6 +85,11 @@
       matches: (sport) => rpc("get_matches", { p_sport: sport }),
       joinWomensPadel: (experience) => rpc("join_womens_padel", { p_experience: experience }),
       womensGroups: () => rpc("womens_groups"),
+      report: (id, reason, details, block) =>
+        rpc("report_player", { p_id: id, p_reason: reason, p_details: details, p_block: block }),
+      block: (id) => rpc("block_player", { p_id: id }),
+      unblock: (id) => rpc("unblock_player", { p_id: id }),
+      blocks: () => rpc("my_blocks"),
       sendRequest: (toId, sport) => rpc("send_play_request", { p_to: toId, p_sport: sport }),
       respondRequest: (id, accept) => rpc("respond_play_request", { p_id: id, p_accept: accept }),
       requests: () => rpc("my_play_requests"),

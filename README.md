@@ -16,8 +16,18 @@ social preference 35% and padel experience 25%. The other sports work as before.
 - The group fit rule lives in `padel_fit` in that file and `groupScore` in `docs/js/matching.js`.
 - `python3 scripts/womens_padel.py` regenerates its made-up demo data.
 
-Before real use: check who is joining, check hosts, and get advice on running a women-only service under
-the Equality Act 2010.
+### Safety
+
+Run `supabase/safety.sql` once, after `womens-padel.sql`.
+
+- Before joining a women's session a player sees only each member's experience and her own fit with the group.
+- New venues are hidden from players until you approve them: **Table Editor → venues → approved = true**.
+- Players can report or block each other. Reports are in **Table Editor → reports**. Nobody is alerted, so
+  check it regularly.
+
+Limits: women confirm their status themselves, so someone who lies can still join a session and then see
+names. Before real use, check who is joining, check hosts, and get advice on running a women-only service
+under the Equality Act 2010.
 
 ## What's here
 

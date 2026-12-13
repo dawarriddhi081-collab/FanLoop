@@ -42,9 +42,9 @@
     root.innerHTML = `
       ${FL.topbar(me.name, `<button class="link" data-logout>Log out</button>`)}
       <main class="screen">
-        ${FL.pageHead("Set up your venue", "Players will see these details. You can add courts next.")}
+        ${FL.pageHead("Set up your venue", "We check new venues before players can see them. You can add courts next.")}
         <div class="page narrow"><section class="results">
-        <p class="muted app-only">Players will see these details. You can add courts next.</p>
+        <p class="muted app-only">We check new venues before players can see them. You can add courts next.</p>
         <form id="venue" novalidate>
           <label>Venue name<input name="venue" required minlength="2" maxlength="80"></label>
           <label>Type<select name="type">${FL.options(TYPES.map((t) => [t, t]), "Specialist club")}</select></label>

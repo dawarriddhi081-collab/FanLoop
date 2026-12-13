@@ -35,6 +35,8 @@ window.FL.startManager = async function (root, api, me, logOut) {
       <div class="dash">
         ${FL.pageHead(data.venue.name, data.venue.address, data.venue.type)}
         <p class="muted small app-only">${esc(data.venue.address)}</p>
+        ${data.venue.approved === false ? `<p class="note waiting"><b>Waiting for approval.</b> You can add courts, staff
+          and events now. Players will not see them until Fan Loop approves your venue.</p>` : ""}
         <div class="page">
           <aside class="side"><nav class="dash-tabs" aria-label="Sections">${TABS.map(([id, label]) =>
             `<button class="chip ${state.tab === id ? "on" : ""}" data-tab="${id}">${label}</button>`).join("")}</nav></aside>
