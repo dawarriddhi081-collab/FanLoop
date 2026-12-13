@@ -34,6 +34,8 @@
     FL.closeSheet();
     await FL.push.forget(api);
     await FL.try(() => api.signOut());
+    // The website goes back to its home page; the phone app stays on its own login screen.
+    if (web) return location.replace("../");
     await start();
   }
 
