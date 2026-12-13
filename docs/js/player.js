@@ -2,13 +2,15 @@
 window.FL.startPlayer = async function (root, api, me, logOut) {
   const FL = window.FL;
   const { esc } = FL;
-  const state = { tab: "matches", sport: null, courtSport: null, eventFilter: "mine" };
+  const state = { tab: "padel", sport: null, courtSport: null, eventFilter: "mine" };
   let sports;
 
   const sportName = (id) => (sports.find((s) => s.id === id) || { name: id }).name;
   const initials = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   const TABS = [
+    ["padel", '<span class="web-only">Women&rsquo;s padel</span><span class="app-only">Padel</span>',
+      '<ellipse cx="12" cy="9" rx="6" ry="7"/><path d="M12 16v6"/>'],
     ["matches", "Matches", '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>'],
     ["courts", "Courts", '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/>'],
     ["events", "Events", '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'],
@@ -65,8 +67,138 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     });
     const screen = root.querySelector("#screen");
     window.scrollTo(0, 0);
-    const views = { matches: viewMatches, courts: viewCourts, events: viewEvents, loop: viewLoop, profile: viewProfile };
+    const views = { padel: viewPadel, matches: viewMatches, courts: viewCourts, events: viewEvents, loop: viewLoop, profile: viewProfile };
     await FL.try(() => views[tab](screen));
+  }
+
+  // ---------------------------------------------------------------- women's beginner padel
+
+  async function viewPadel(screen) {
+    const head = FL.pageHead("Women's beginner padel",
+      "Groups of four at your stage, with a host for your first game.");
+    if (!me.profile.woman || !me.profile.sports.padel) return padelJoin(screen, head);
+
+    const [events, venues, members] = await Promise.all([api.events(), api.venues(), api.womensGroups()]);
+    if (state.tab !== "padel") return undefined;
+
+    const sessions = events.filter((e) => e.women_only).map((e) => {
+      const group = members.filter((m) => m.event_id === e.id);
+      const others = group.filter((m) => !m.is_me);
+      const fit = others.length ? Math.round(others.reduce((sum, m) => sum + m.score, 0) / others.length) : null;
+      return { e, group, fit, full: e.joined >= e.capacity };
+    });
+    // Your groups first, then the open groups that suit you best, then the full ones.
+    const rank = (s) => (s.e.mine ? 0 : s.full ? 2 : 1);
+    sessions.sort((a, b) => rank(a) - rank(b) || (b.fit ?? -1) - (a.fit ?? -1) ||
+      a.e.event_date.localeCompare(b.e.event_date));
+
+    screen.innerHTML = `
+      ${head}
+      <div class="page">
+      <aside class="side">
+        <div class="card web-only">
+          <h3>How your fit works</h3>
+          <p class="muted small">Confidence 40%, what you want from it 35%, padel experience 25%.</p>
+          <p class="muted small">You: ${FL.PADEL[me.profile.sports.padel] || "Experienced"} · confidence ${me.profile.confidence}/5 · ${FL.SOCIAL[me.profile.social]}</p>
+          <button class="btn wide" data-go="profile">Edit profile</button>
+        </div>
+      </aside>
+      <section class="results">
+      <p class="muted small app-only">Best fit first. Each group has a host.</p>
+      <div class="cards">
+      ${sessions.length ? sessions.map(({ e, group, fit, full }) => {
+        const venue = venues.find((v) => v.id === e.venue_id);
+        const host = venue.staff.find((s) => s.id === e.staff_id);
+        const empty = Math.max(0, e.capacity - e.joined);
+        return `<article class="card pic">
+          ${FL.photo("padel", "slim")}
+          <p class="eyebrow">${FL.date(e.event_date)} · ${FL.hour(e.start_hour)}</p>
+          <h3>${esc(e.title)}</h3>
+          <p class="muted small">${esc(venue.name)}, ${esc(venue.area)}${host ? ` · Host: ${esc(host.name)}` : ""}</p>
+          <ul class="seats">
+            ${group.map((m) => `<li>
+              <span class="avatar mini">${esc(initials(m.name))}</span>
+              <span class="grow"><b>${m.is_me ? "You" : esc(m.name)}</b><br>
+                <span class="muted small">${FL.PADEL[m.experience] || "Experienced"} · confidence ${m.confidence}/5</span></span>
+              ${e.mine && !m.is_me ? ({
+                pending: `<span class="tag">Invite pending</span>`,
+                accepted: `<span class="tag good">Connected</span>`,
+                declined: `<span class="tag">Not this time</span>`,
+              }[m.request_status] || `<button class="btn" data-invite="${esc(m.player_id)}">Stay in touch</button>`) : ""}
+            </li>`).join("")}
+            ${Array.from({ length: empty }, () => `<li class="open"><span class="avatar mini">+</span><span class="muted small">Open place</span></li>`).join("")}
+          </ul>
+          <p class="small">${fit === null ? "No one else yet." : `Your fit with this group: <b>${fit}%</b>`}</p>
+          <div class="row between">
+            <span class="muted small">${full ? "Group full" : `${empty} of ${e.capacity} places left`}</span>
+            ${e.mine ? `<span class="tag good">You're in</span>`
+              : `<button class="btn primary" data-join="${esc(e.id)}" ${full ? "disabled" : ""}>Join · ${FL.money(e.price_pence)}</button>`}
+          </div>
+        </article>`;
+      }).join("") : `<p class="empty">No women's sessions are listed yet. Check back soon.</p>`}
+      </div></section></div>`;
+
+    screen.onclick = async (event) => {
+      if (event.target.closest("[data-go]")) return show("profile");
+      const invite = event.target.closest("[data-invite]");
+      if (invite) {
+        invite.disabled = true;
+        await FL.try(async () => {
+          await api.sendRequest(invite.dataset.invite, "padel");
+          FL.toast("Invite sent");
+          await show("padel");
+        });
+        invite.disabled = false;
+      }
+      const join = event.target.closest("[data-join]");
+      if (join) {
+        const { e } = sessions.find((s) => s.e.id === join.dataset.join);
+        const venue = venues.find((v) => v.id === e.venue_id);
+        checkout({
+          title: e.title,
+          lines: [venue.name, `${FL.date(e.event_date)}, ${FL.hour(e.start_hour)}`],
+          pence: e.price_pence,
+          pay: () => api.joinEvent(e.id),
+        });
+      }
+      return undefined;
+    };
+    return undefined;
+  }
+
+  function padelJoin(screen, head) {
+    screen.onclick = null;
+    screen.innerHTML = `
+      ${head}
+      <div class="page narrow"><section class="results">
+        <article class="card pic">
+          ${FL.photo("padel", "slim")}
+          <h3>New to padel? Don't turn up alone.</h3>
+          <p class="muted small">Pick a session, see who is in the group and how well you fit, then meet your host on court.</p>
+          <form id="padel-join" novalidate>
+            <fieldset><legend>How much padel have you played?</legend><div class="chips">${Object.entries(FL.PADEL).map(([n, t]) =>
+              `<label class="pick"><input type="radio" name="experience" value="${n}" ${n === "1" ? "checked" : ""}><span>${t}</span></label>`).join("")}</div></fieldset>
+            <label class="check"><input type="checkbox" name="woman" required><span>I am a woman aged 18 or over.</span></label>
+            <button class="btn primary wide" type="submit">Show me the groups</button>
+          </form>
+          <p class="muted small">Women in these groups see your first name, last initial, experience and confidence.
+            Your email is shared only if you both agree.</p>
+        </article>
+      </section></div>`;
+
+    const form = screen.querySelector("#padel-join");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const button = form.querySelector("button");
+      button.disabled = true;
+      await FL.try(async () => {
+        await api.joinWomensPadel(Number(new FormData(form).get("experience")));
+        me = await api.me();
+        await show("padel");
+      });
+      button.disabled = false;
+    };
   }
 
   // ---------------------------------------------------------------- matches
@@ -251,7 +383,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
         <p class="muted">Reference ${esc(reference)}</p>
         <button class="btn primary wide" id="done">See My Loop</button></div>`;
       body.querySelector("#done").onclick = () => { FL.closeSheet(); show("loop"); };
-      if (state.tab === "events") show("events");
+      if (state.tab === "events" || state.tab === "padel") show(state.tab);
     };
   }
 
@@ -261,7 +393,8 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     const [events, venues] = await Promise.all([api.events(), api.venues()]);
     if (state.tab !== "events") return;
     const mine = me.profile.sports;
-    const list = events.filter((e) => state.eventFilter === "all" || mine[e.sport_id]);
+    // Women's sessions live on their own tab.
+    const list = events.filter((e) => !e.women_only && (state.eventFilter === "all" || mine[e.sport_id]));
 
     screen.innerHTML = `
       ${FL.pageHead("Events", "Coached sessions, socials and mini leagues near you.")}
@@ -425,6 +558,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       <fieldset><legend>Times</legend><div class="chips">${FL.TIMES.map((t) =>
         choice("times", t, t, p.times.includes(t), "checkbox")).join("")}</div></fieldset>
       <fieldset><legend>Your sports and skill level</legend>
+        <p class="muted small">New to padel? Set Padel to 1 Beginner.</p>
         <div class="sport-fields">${categories.map((cat) => `<div><p class="eyebrow">${esc(cat)}</p>
           ${sports.filter((s) => s.category === cat).map((s) => `<div class="sport-row">
             <span>${esc(s.name)}</span>

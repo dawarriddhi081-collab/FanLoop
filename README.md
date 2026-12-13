@@ -3,6 +3,22 @@
 Play with people at your level. A website, a mobile web app for players and a dashboard for venue
 managers. All venues, people and prices are made up.
 
+## Women's beginner padel
+
+The headline feature. Women who are new to padel join a hosted group of four, matched on confidence 40%,
+social preference 35% and padel experience 25%. The other sports work as before.
+
+- Players open the **Padel** tab, say how much they have played and confirm they are a woman aged 18 or over.
+  This is self-declared and not checked.
+- Venues publish a session with **Events → Create event → Women's beginner padel session** and name a host.
+- Run `supabase/womens-padel.sql` once in the SQL Editor (after `schema.sql`; for a new project, after
+  `private/seed.sql` too). It only adds data, and is safe to run again.
+- The group fit rule lives in `padel_fit` in that file and `groupScore` in `docs/js/matching.js`.
+- `python3 scripts/womens_padel.py` regenerates its made-up demo data.
+
+Before real use: check who is joining, check hosts, and get advice on running a women-only service under
+the Equality Act 2010.
+
 ## What's here
 
 | Folder | Contents |

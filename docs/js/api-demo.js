@@ -1,6 +1,6 @@
 // Demo backend: the same methods as api-supabase.js, with data kept in this browser.
 (function () {
-  const STORE = "fanloop-demo-v1";
+  const STORE = "fanloop-demo-v2";
 
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -95,7 +95,7 @@
           wants_venue: role === "player" && !!a.wants_venue,
           profile: role === "player" && hasProfile(a)
             ? copy({ age: a.age, area: a.area, confidence: a.confidence, social: a.social,
-                     days: a.days, times: a.times, sports: a.sports })
+                     days: a.days, times: a.times, sports: a.sports, woman: !!a.woman })
             : null,
         };
       },
@@ -150,6 +150,36 @@
         if (!Object.keys(profile.sports).length) fail("Choose at least one sport");
         Object.assign(p, copy(profile), { name: profile.name.trim() });
         save(db);
+      },
+
+      async joinWomensPadel(experience) {
+        const db = read();
+        const me = myPlayer(db);
+        if (![1, 2, 3].includes(experience)) fail("Choose how much padel you have played");
+        me.woman = true;
+        me.sports.padel = experience;
+        save(db);
+      },
+
+      async womensGroups() {
+        const db = read();
+        const me = player(db, sessionId);
+        if (!me || !me.woman || !me.sports.padel) return [];
+        const fit = (p) => ({ confidence: p.confidence, social: p.social, experience: p.sports.padel });
+        const open = db.events.filter((e) => e.women_only && e.status === "scheduled" && e.event_date >= inDays(0));
+        return open.flatMap((e) => db.signups
+          .filter((s) => s.event_id === e.id && s.status === "confirmed")
+          .map((s) => {
+            const p = player(db, s.player_id);
+            const request = db.requests.find((r) => r.sport_id === "padel" &&
+              ((r.from_id === me.id && r.to_id === p.id) || (r.from_id === p.id && r.to_id === me.id)));
+            return {
+              event_id: e.id, player_id: p.id, is_me: p.id === me.id, name: shortName(p.name),
+              experience: p.sports.padel, confidence: p.confidence, social: p.social,
+              score: p.id === me.id ? null : window.FL.groupScore(fit(me), fit(p)),
+              request_status: request ? request.status : null,
+            };
+          }));
       },
 
       async matches(sport) {
@@ -277,6 +307,7 @@
         const e = db.events.find((x) => x.id === eventId);
         if (!e || e.status !== "scheduled" || !isFuture(e.event_date, e.start_hour)) fail("That event is not open");
         const going = db.signups.filter((s) => s.event_id === eventId && s.status === "confirmed");
+        if (e.women_only && !me.woman) fail("This session is for women. Open Women's padel to join.");
         if (going.some((s) => s.player_id === me.id)) fail("You have already joined this event");
         if (going.length >= e.capacity) fail("That event is full");
         const signup = { id: newId(), event_id: eventId, player_id: me.id,
@@ -406,6 +437,9 @@
       async createEvent(venueId, event) {
         const db = read();
         if (myVenue(db).id !== venueId) fail("That is not your venue");
+        if (event.women_only && (event.sport_id !== "padel" || !event.staff_id)) {
+          fail("A women's session must be padel and have a named host");
+        }
         db.events.push(Object.assign({ id: newId(), venue_id: venueId, status: "scheduled" }, event));
         save(db);
       },

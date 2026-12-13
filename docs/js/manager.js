@@ -268,6 +268,7 @@ window.FL.startManager = async function (root, api, me, logOut) {
         return `<article class="card pic">
           ${FL.photo(e.sport_id, "slim")}
           <p class="eyebrow">${FL.date(e.event_date)} · ${FL.hour(e.start_hour)}</p>
+          ${e.women_only ? `<span class="tag good">Women's beginner padel</span>` : ""}
           <h3>${esc(e.title)}</h3>
           <p class="muted small">${esc(sportName(e.sport_id))} · ${FL.money(e.price_pence)} · ${lead ? esc(lead.name) : "No lead assigned"}</p>
           <p class="small"><b>${going.length}</b> of ${e.capacity} places taken</p>
@@ -289,7 +290,11 @@ window.FL.startManager = async function (root, api, me, logOut) {
     if (!data.venue.courts.length) return FL.toast("Add a court first", true);
     const mySports = [...new Set(data.venue.courts.map((c) => c.sport_id))];
     const levels = Object.entries(FL.SKILLS).map(([n, t]) => [n, `${n} ${t}`]);
+    const hasPadel = mySports.includes("padel");
     const body = FL.sheet("Create event", `<form novalidate>
+      ${hasPadel ? `<label class="check"><input type="checkbox" name="women"><span>Women's beginner padel session</span></label>
+        <p class="muted small" id="women-note" hidden>A group session for women who are new to padel. Name a woman as host.</p>`
+        : `<p class="muted small">Add a padel court to offer women's beginner padel sessions.</p>`}
       <label>Title<input name="title" required maxlength="100" placeholder="Friday Badminton Social"></label>
       <label>Sport<select name="sport">${FL.options(mySports.map((id) => [id, sportName(id)]))}</select></label>
       <label>Coach or organiser<select name="lead">${FL.options([["", "None yet"], ...data.venue.staff.map((s) => [s.id, `${s.name} (${s.role})`])])}</select></label>
@@ -304,9 +309,23 @@ window.FL.startManager = async function (root, api, me, logOut) {
       <label>Style<select name="social">${FL.options(Object.entries(FL.SOCIAL), "balanced")}</select></label>
       <button class="btn primary wide">Publish event</button></form>`);
     const form = body.querySelector("form");
+    if (form.women) form.women.onchange = () => {
+      const on = form.women.checked;
+      body.querySelector("#women-note").hidden = !on;
+      form.sport.disabled = on;
+      form.lead.required = on;
+      if (!on) return;
+      form.sport.value = "padel";
+      form.capacity.value = 4;
+      form.low.value = 1;
+      form.high.value = 3;
+      form.social.value = "casual";
+      form.elements.title.placeholder = "First Game: never played before";
+    };
     form.onsubmit = (e) => {
       e.preventDefault();
       if (!form.reportValidity()) return;
+      const women = !!(form.women && form.women.checked);
       change(async () => {
         const low = Number(form.low.value);
         const high = Number(form.high.value);
@@ -315,6 +334,7 @@ window.FL.startManager = async function (root, api, me, logOut) {
           title: form.elements.title.value.trim(), sport_id: form.sport.value, staff_id: form.lead.value || null,
           event_date: form.date.value, start_hour: Number(form.hour.value), capacity: Number(form.capacity.value),
           price_pence: pounds(form.price.value), min_skill: low, max_skill: high, social: form.social.value,
+          ...(women ? { women_only: true } : {}),
         });
       }, "Event published");
     };

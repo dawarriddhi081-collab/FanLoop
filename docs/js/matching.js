@@ -18,6 +18,17 @@
     );
   }
 
+  // Women's beginner padel groups: confidence 40%, social preference 35%, experience 25%.
+  // Players look like { confidence, social, experience }. Keep in step with padel_fit() in supabase/womens-padel.sql.
+  function groupScore(me, other) {
+    return Math.round(
+      40 * (1 - Math.abs(me.confidence - other.confidence) / 4) +
+      35 * socialFit(me.social, other.social) +
+      25 * Math.max(0, 1 - Math.abs(me.experience - other.experience) / 2)
+    );
+  }
+
   root.FL = root.FL || {};
   root.FL.matchScore = matchScore;
+  root.FL.groupScore = groupScore;
 })(window);

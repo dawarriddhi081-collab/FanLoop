@@ -4,6 +4,8 @@
 
   FL.SKILLS = { 1: "Beginner", 2: "Improver", 3: "Intermediate", 4: "Advanced", 5: "Competitive" };
   FL.SOCIAL = { casual: "Casual", balanced: "Balanced", competitive: "Competitive" };
+  // Experience levels for women's beginner padel.
+  FL.PADEL = { 1: "Never played", 2: "Played once or twice", 3: "Played a few times" };
   FL.DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   FL.TIMES = ["Morning", "Afternoon", "Evening"];
 
@@ -117,9 +119,9 @@
       <main class="login">
         <a class="brand" href="../index.html">${FL.logo}<span>Fan Loop</span></a>
         <div class="login-pitch web-only">
-          <h2>Play with people at <em>your level.</em></h2>
-          <p class="muted">Players are matched on skill, confidence and social preference.
-            Venues manage courts, events and bookings in the same place.</p>
+          <h2>New to padel? <em>Don't turn up alone.</em></h2>
+          <p class="muted">Women's beginner groups of four, with a host for your first game.
+            Plus matching across 22 sports, and venue tools for courts and sessions.</p>
         </div>
         <div class="card login-card">
           <h1>${creating ? "Create your account" : "Log in"}</h1>
