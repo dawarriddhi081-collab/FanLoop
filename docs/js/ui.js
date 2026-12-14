@@ -2,10 +2,10 @@
 (function () {
   const FL = window.FL;
 
-  FL.SKILLS = { 1: "Beginner", 2: "Improver", 3: "Intermediate", 4: "Advanced", 5: "Competitive" };
+  FL.SKILLS = { 1: "New to it", 2: "Improver", 3: "Intermediate", 4: "Advanced", 5: "Competitive" };
   FL.SOCIAL = { casual: "Casual", balanced: "Balanced", competitive: "Competitive" };
-  // Experience levels for women's beginner padel.
-  FL.PADEL = { 1: "Never played", 2: "Played once or twice", 3: "Played a few times" };
+  // Padel comes first wherever sports are listed.
+  FL.padelFirst = (sports) => [...sports].sort((a, b) => (b.id === "padel") - (a.id === "padel"));
   FL.DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   FL.TIMES = ["Morning", "Afternoon", "Evening"];
 
@@ -119,15 +119,15 @@
       <main class="login">
         <a class="brand" href="../index.html">${FL.logo}<span>Fan Loop</span></a>
         <div class="login-pitch web-only">
-          <h2>New to padel? <em>Don't turn up alone.</em></h2>
-          <p class="muted">Women's beginner groups of four, with a host for your first game.
-            Plus matching across 22 sports, and venue tools for courts and sessions.</p>
+          <h2>Women's sport. <em>Don't turn up alone.</em></h2>
+          <p class="muted">Hosted groups and matching for women, starting with padel and covering 22 sports.
+            Venues manage courts and sessions here too.</p>
         </div>
         <div class="card login-card">
           <h1>${creating ? "Create your account" : "Log in"}</h1>
-          <p class="muted small">${creating ? "Which describes you?" : "For players and venues."}</p>
+          <p class="muted small">${creating ? "Player accounts are for women aged 18+." : "For players and venues."}</p>
           <form id="login-form" novalidate>
-            ${creating ? `<div class="chips">${choice("player", "I want to play")}${choice("venue", "I run a venue")}</div>
+            ${creating ? `<div class="chips">${choice("player", "I'm a woman who wants to play")}${choice("venue", "I run a venue")}</div>
               <label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>` : ""}
             <label>Email<input name="email" type="email" autocomplete="username" required
               ${demo && !creating ? `list="demo-emails"` : ""}></label>

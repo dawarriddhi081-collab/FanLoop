@@ -4,7 +4,7 @@ window.FL.startManager = async function (root, api, me, logOut) {
   const { esc } = FL;
   const state = { tab: "overview", showPast: false };
   const TABS = [["overview", "Overview"], ["courts", "Courts"], ["staff", "Coaches & organisers"],
-                ["events", "Events"], ["bookings", "Bookings & payments"]];
+                ["events", "Sessions"], ["bookings", "Bookings & payments"]];
   const WEEK = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
   let data;
 
@@ -24,7 +24,7 @@ window.FL.startManager = async function (root, api, me, logOut) {
         return;
       }
       venue.courts.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
-      data = { sports, venue, activity, events: events.filter((e) => e.venue_id === venue.id) };
+      data = { sports: FL.padelFirst(sports), venue, activity, events: events.filter((e) => e.venue_id === venue.id) };
       render();
     });
   }
@@ -84,7 +84,7 @@ window.FL.startManager = async function (root, api, me, logOut) {
       <div class="stats">
         <div class="card stat"><span class="muted small">Takings (demo)</span><b>£${(takings / 100).toFixed(2)}</b></div>
         <div class="card stat"><span class="muted small">Court bookings, next 7 days</span><b>${week.length}</b></div>
-        <div class="card stat"><span class="muted small">Upcoming event places sold</span><b>${upcoming.filter((a) => a.kind === "event").length}</b></div>
+        <div class="card stat"><span class="muted small">Upcoming session places sold</span><b>${upcoming.filter((a) => a.kind === "event").length}</b></div>
         <div class="card stat"><span class="muted small">Courts open for booking</span><b>${data.venue.courts.filter((c) => c.active).length}</b></div>
       </div>
       <div class="grid">
@@ -263,71 +263,54 @@ window.FL.startManager = async function (root, api, me, logOut) {
 
   function events(panel) {
     panel.innerHTML = `
-      <div class="heading"><h2>Upcoming events</h2><button class="btn primary" id="add">Create event</button></div>
+      <div class="heading"><h2>Upcoming women's sessions</h2><button class="btn primary" id="add">Create session</button></div>
       <div class="grid">${data.events.map((e) => {
         const going = data.activity.filter((a) => a.event_id === e.id && a.status === "confirmed");
         const lead = data.venue.staff.find((s) => s.id === e.staff_id);
         return `<article class="card pic">
           ${FL.photo(e.sport_id, "slim")}
           <p class="eyebrow">${FL.date(e.event_date)} · ${FL.hour(e.start_hour)}</p>
-          ${e.women_only ? `<span class="tag good">Women's beginner padel</span>` : ""}
           <h3>${esc(e.title)}</h3>
           <p class="muted small">${esc(sportName(e.sport_id))} · ${FL.money(e.price_pence)} · ${lead ? esc(lead.name) : "No lead assigned"}</p>
           <p class="small"><b>${going.length}</b> of ${e.capacity} places taken</p>
           <div class="bar"><i style="width:${(going.length / e.capacity) * 100}%"></i></div>
           <details class="small"><summary>Who is coming</summary>${going.map((a) => esc(a.player)).join(", ") || "No one yet"}</details>
-          <button class="btn danger" data-cancel="${esc(e.id)}">Cancel event</button>
+          <button class="btn danger" data-cancel="${esc(e.id)}">Cancel session</button>
         </article>`;
-      }).join("") || `<p class="empty">No upcoming events.</p>`}</div>`;
+      }).join("") || `<p class="empty">No upcoming sessions.</p>`}</div>`;
     panel.querySelector("#add").onclick = addEvent;
     panel.onclick = (e) => {
       const button = e.target.closest("[data-cancel]");
-      if (button && confirm("Cancel this event? Everyone who paid is refunded (demo).")) {
-        change(() => api.cancelEvent(button.dataset.cancel), "Event cancelled and refunded");
+      if (button && confirm("Cancel this session? Everyone who paid is refunded (demo).")) {
+        change(() => api.cancelEvent(button.dataset.cancel), "Session cancelled and refunded");
       }
     };
   }
 
   function addEvent() {
     if (!data.venue.courts.length) return FL.toast("Add a court first", true);
-    const mySports = [...new Set(data.venue.courts.map((c) => c.sport_id))];
+    // padel first
+    const mySports = [...new Set(data.venue.courts.map((c) => c.sport_id))].sort((x, y) => (y === "padel") - (x === "padel"));
     const levels = Object.entries(FL.SKILLS).map(([n, t]) => [n, `${n} ${t}`]);
-    const hasPadel = mySports.includes("padel");
-    const body = FL.sheet("Create event", `<form novalidate>
-      ${hasPadel ? `<label class="check"><input type="checkbox" name="women"><span>Women's beginner padel session</span></label>
-        <p class="muted small" id="women-note" hidden>A group session for women who are new to padel. Name a woman as host.</p>`
-        : `<p class="muted small">Add a padel court to offer women's beginner padel sessions.</p>`}
-      <label>Title<input name="title" required maxlength="100" placeholder="Friday Badminton Social"></label>
+    const body = FL.sheet("Create session", `<form novalidate>
+      <p class="muted small">Every session on Fan Loop is for women. Name a woman as host.</p>
+      <label>Title<input name="title" required maxlength="100" placeholder="First Game: never played before"></label>
       <label>Sport<select name="sport">${FL.options(mySports.map((id) => [id, sportName(id)]))}</select></label>
-      <label>Coach or organiser<select name="lead">${FL.options([["", "None yet"], ...data.venue.staff.map((s) => [s.id, `${s.name} (${s.role})`])])}</select></label>
+      <label>Host<select name="lead" required>${FL.options([["", "Choose a host"], ...data.venue.staff.map((s) => [s.id, `${s.name} (${s.role})`])])}</select></label>
       <div class="two">
         <label>Date<input name="date" type="date" required min="${FL.inDays(1)}" value="${FL.inDays(7)}"></label>
         <label>Start<select name="hour">${FL.hourOptions(6, 22, 18)}</select></label>
-        <label>Places<input name="capacity" type="number" min="1" max="500" required value="12"></label>
+        <label>Places<input name="capacity" type="number" min="1" max="500" required value="4"></label>
         <label>Price (£)<input name="price" type="number" min="0" max="1000" step="0.5" required value="5"></label>
         <label>Lowest level<select name="low">${FL.options(levels, 1)}</select></label>
         <label>Highest level<select name="high">${FL.options(levels, 5)}</select></label>
       </div>
       <label>Style<select name="social">${FL.options(Object.entries(FL.SOCIAL), "balanced")}</select></label>
-      <button class="btn primary wide">Publish event</button></form>`);
+      <button class="btn primary wide">Publish session</button></form>`);
     const form = body.querySelector("form");
-    if (form.women) form.women.onchange = () => {
-      const on = form.women.checked;
-      body.querySelector("#women-note").hidden = !on;
-      form.sport.disabled = on;
-      form.lead.required = on;
-      if (!on) return;
-      form.sport.value = "padel";
-      form.capacity.value = 4;
-      form.low.value = 1;
-      form.high.value = 3;
-      form.social.value = "casual";
-      form.elements.title.placeholder = "First Game: never played before";
-    };
     form.onsubmit = (e) => {
       e.preventDefault();
       if (!form.reportValidity()) return;
-      const women = !!(form.women && form.women.checked);
       change(async () => {
         const low = Number(form.low.value);
         const high = Number(form.high.value);
@@ -336,9 +319,8 @@ window.FL.startManager = async function (root, api, me, logOut) {
           title: form.elements.title.value.trim(), sport_id: form.sport.value, staff_id: form.lead.value || null,
           event_date: form.date.value, start_hour: Number(form.hour.value), capacity: Number(form.capacity.value),
           price_pence: pounds(form.price.value), min_skill: low, max_skill: high, social: form.social.value,
-          ...(women ? { women_only: true } : {}),
         });
-      }, "Event published");
+      }, "Session published");
     };
     return undefined;
   }

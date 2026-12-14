@@ -1,5 +1,6 @@
 -- Safety: names stay hidden until you join a group, new venues need approval, and players can
 -- report and block. Run once in the Supabase SQL editor, after womens-padel.sql. Safe to run again.
+-- Run all-sports.sql after it.
 --
 -- To approve a venue: Table Editor > venues > set "approved" to true.
 -- To read reports:    Table Editor > reports. Nobody is alerted, so look there regularly.
@@ -159,93 +160,6 @@ language sql stable security definer set search_path = public as $$
   from accounts a where a.id = auth.uid()
 $$;
 
--- Before you join a session: how experienced each member is and your fit with the group, nothing
--- that identifies anyone. After you join: first name and initial.
-drop function if exists public.womens_groups();
-create function public.womens_groups()
-returns table (event_id text, player_id uuid, is_me boolean, name text, experience int, confidence int,
-               social text, score int, request_status text, unavailable boolean, i_blocked boolean)
-language sql stable security definer set search_path = public as $$
-  with mine as (
-    select p.*, ps.skill from players p
-    join player_sports ps on ps.player_id = p.id and ps.sport_id = 'padel'
-    where p.id = auth.uid() and p.woman_confirmed
-  ),
-  members as (
-    select s.event_id, s.created_at, p.id, p.id = m.id as is_me, a.full_name, ps.skill, p.confidence,
-      p.social_preference, m.id as my_id,
-      exists (select 1 from event_signups x
-              where x.event_id = e.id and x.player_id = m.id and x.status = 'confirmed') as joined,
-      is_blocked(m.id, p.id) as blocked,
-      exists (select 1 from blocks b where b.blocker_id = m.id and b.blocked_id = p.id) as mine_block,
-      case when p.id <> m.id then
-        padel_fit(m.confidence, p.confidence, m.social_preference, p.social_preference, m.skill, ps.skill) end as fit
-    from mine m
-    join events e on e.women_only and e.status = 'scheduled' and e.event_date >= uk_now()::date
-    join venues v on v.id = e.venue_id and v.approved
-    join event_signups s on s.event_id = e.id and s.status = 'confirmed'
-    join players p on p.id = s.player_id and p.woman_confirmed
-    join player_sports ps on ps.player_id = p.id and ps.sport_id = 'padel'
-    join accounts a on a.id = p.id
-  ),
-  shown as (
-    select *, is_me or (joined and not blocked) as visible,
-      round(avg(fit) over (partition by members.event_id))::int as group_fit
-    from members
-  )
-  select s.event_id,
-    case when s.visible then s.id end,
-    s.is_me,
-    case when s.visible then short_name(s.full_name) end,
-    s.skill,
-    case when s.visible then s.confidence end,
-    case when s.visible then s.social_preference end,
-    case when s.is_me then null when s.visible then s.fit when not s.joined then s.group_fit end,
-    case when s.visible then
-      (select r.status from play_requests r
-       where r.sport_id = 'padel'
-         and ((r.from_id = s.my_id and r.to_id = s.id) or (r.from_id = s.id and r.to_id = s.my_id))) end,
-    s.blocked and not s.joined,
-    s.mine_block
-  from shown s
-  order by s.created_at, 5
-$$;
-
--- The same as before, without anyone you have blocked or who has blocked you.
-create or replace function public.get_matches(p_sport text)
-returns table (player_id uuid, name text, age int, area text, skill int, confidence int,
-               social text, days text[], times text[], score int, request_status text)
-language sql stable security definer set search_path = public as $$
-  with mine as (
-    select p.*, ps.skill from players p
-    join player_sports ps on ps.player_id = p.id and ps.sport_id = p_sport
-    where p.id = auth.uid()
-  )
-  select p.id, short_name(a.full_name), p.age, p.area, ps.skill, p.confidence,
-    p.social_preference, p.preferred_days, p.preferred_times,
-    round(
-        50 * (1 - abs(ps.skill - m.skill) / 4.0)
-      + 25 * (1 - abs(p.confidence - m.confidence) / 4.0)
-      + 25 * (case
-                when p.social_preference = m.social_preference then 1.0
-                when 'balanced' in (p.social_preference, m.social_preference) then 0.5
-                else 0.0
-              end))::int,
-    (select r.status from play_requests r
-     where r.sport_id = p_sport
-       and ((r.from_id = m.id and r.to_id = p.id) or (r.from_id = p.id and r.to_id = m.id)))
-  from mine m
-  join player_sports ps on ps.sport_id = p_sport and ps.player_id <> m.id
-  join players p on p.id = ps.player_id
-  join accounts a on a.id = p.id
-  where not is_blocked(m.id, p.id)
-  order by 10 desc,
-    (select count(*) from unnest(p.preferred_days) d where d = any (m.preferred_days))
-    + (select count(*) from unnest(p.preferred_times) t where t = any (m.preferred_times)) desc,
-    2
-  limit 30
-$$;
-
 -- Now also says who the other person is, so they can be reported or blocked.
 drop function if exists public.my_play_requests();
 create function public.my_play_requests()
@@ -267,7 +181,7 @@ $$;
 revoke execute on function public.venue_visible(text), public.check_booking_venue(), public.is_blocked(uuid, uuid),
   public.block_player(uuid), public.unblock_player(uuid), public.my_blocks(),
   public.report_player(uuid, text, text, boolean), public.check_blocked_request(), public.check_session_signup(),
-  public.womens_groups(), public.my_play_requests() from public, anon, authenticated;
+  public.my_play_requests() from public, anon, authenticated;
 grant execute on function public.venue_visible(text), public.block_player(uuid), public.unblock_player(uuid),
-  public.my_blocks(), public.report_player(uuid, text, text, boolean), public.womens_groups(),
+  public.my_blocks(), public.report_player(uuid, text, text, boolean),
   public.my_play_requests() to authenticated;

@@ -108,7 +108,7 @@ legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
 .screen { padding: 16px 16px 100px; }
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; z-index: 5;
-  display: grid; grid-template-columns: repeat(6, 1fr); background: #0e0a16; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(5, 1fr); background: #0e0a16; border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.7rem; padding: 8px 0; cursor: pointer; }
@@ -334,3 +334,6 @@ textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; bac
   border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 1rem; resize: vertical; }
 .note.waiting { margin: 12px 0 0; }
 .web .note.waiting { margin: 20px var(--gutter) 0; }
+.who-is-in { margin: 10px 0 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.seats { max-height: 320px; overflow-y: auto; }
+.tile em { position: absolute; top: 10px; left: 10px; z-index: 1; padding: 3px 10px; border-radius: 999px; background: var(--purple); font-style: normal; font-size: 0.75rem; font-weight: 700; }

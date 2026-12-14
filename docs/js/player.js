@@ -2,18 +2,16 @@
 window.FL.startPlayer = async function (root, api, me, logOut) {
   const FL = window.FL;
   const { esc } = FL;
-  const state = { tab: "padel", sport: null, courtSport: null, eventFilter: "mine" };
+  const state = { tab: "groups", sport: null, courtSport: "padel", groupFilter: "padel" };
   let sports;
 
   const sportName = (id) => (sports.find((s) => s.id === id) || { name: id }).name;
   const initials = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   const TABS = [
-    ["padel", '<span class="web-only">Women&rsquo;s padel</span><span class="app-only">Padel</span>',
-      '<ellipse cx="12" cy="9" rx="6" ry="7"/><path d="M12 16v6"/>'],
+    ["groups", "Groups", '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-6 10-6 10 0M11 20c0-6 10-6 10 0"/>'],
     ["matches", "Matches", '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>'],
     ["courts", "Courts", '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/>'],
-    ["events", "Events", '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'],
     ["loop", "My Loop", '<path d="M20 12a8 8 0 1 1-3-6.2M17 2v4h-4"/>'],
     ["profile", "Profile", '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'],
   ];
@@ -21,8 +19,9 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
   await start();
 
   async function start() {
-    sports = await api.sports();
+    sports = FL.padelFirst(await api.sports());
     if (!me.profile) return renderSetup();
+    if (!me.profile.woman) return renderConfirm();
     renderShell();
     await show(state.tab);
   }
@@ -43,6 +42,39 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       me = await api.me();
       await start();
     });
+  }
+
+  // Accounts made before Fan Loop became women-only confirm once.
+  function renderConfirm() {
+    root.innerHTML = `
+      ${FL.topbar(me.name, `<button class="link" data-logout>Log out</button>`)}
+      <main class="screen">
+        ${FL.pageHead("Fan Loop is now for women", "One quick confirmation before you carry on.")}
+        <div class="page narrow"><section class="results">
+          <article class="card">
+            <p class="muted">Every player and every session on Fan Loop is now for women, in all sports, with padel first.</p>
+            <form id="confirm" novalidate>
+              <label class="check"><input type="checkbox" name="woman" required><span>I am a woman aged 18 or over.</span></label>
+              <button class="btn primary wide" type="submit">Continue</button>
+            </form>
+          </article>
+        </section></div>
+      </main>
+      ${FL.footer}`;
+    FL.wireLogout(root, logOut);
+    const form = root.querySelector("#confirm");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const button = form.querySelector("button");
+      button.disabled = true;
+      await FL.try(async () => {
+        await api.confirmWoman();
+        me = await api.me();
+        await start();
+      });
+      button.disabled = false;
+    };
   }
 
   function renderShell() {
@@ -67,99 +99,108 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     });
     const screen = root.querySelector("#screen");
     window.scrollTo(0, 0);
-    const views = { padel: viewPadel, matches: viewMatches, courts: viewCourts, events: viewEvents, loop: viewLoop, profile: viewProfile };
+    const views = { groups: viewGroups, matches: viewMatches, courts: viewCourts, loop: viewLoop, profile: viewProfile };
     await FL.try(() => views[tab](screen));
   }
 
-  // ---------------------------------------------------------------- women's beginner padel
+  // ---------------------------------------------------------------- hosted groups
 
-  async function viewPadel(screen) {
-    const head = FL.pageHead("Women's beginner padel",
-      "Groups of four at your stage, with a host for your first game.");
-    if (!me.profile.woman || !me.profile.sports.padel) return padelJoin(screen, head);
-
+  async function viewGroups(screen) {
     const [events, venues, members] = await Promise.all([api.events(), api.venues(), api.womensGroups()]);
-    if (state.tab !== "padel") return undefined;
+    if (state.tab !== "groups") return undefined;
+    const mine = me.profile.sports;
 
-    const sessions = events.filter((e) => e.women_only).map((e) => {
+    const wanted = (e) => state.groupFilter === "all" ||
+      (state.groupFilter === "padel" ? e.sport_id === "padel" : !!mine[e.sport_id]);
+    const sessions = events.filter((e) => e.women_only && wanted(e)).map((e) => {
       const group = members.filter((m) => m.event_id === e.id);
       const scores = group.filter((m) => !m.is_me && m.score !== null).map((m) => m.score);
       const fit = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : null;
       return { e, group, fit, full: e.joined >= e.capacity };
     // sessions with someone on either side of a block are not offered
     }).filter((s) => !s.group.some((m) => m.unavailable));
-    // Your groups first, then the open groups that suit you best, then the full ones.
-    const rank = (s) => (s.e.mine ? 0 : s.full ? 2 : 1);
+    // Your groups first, then padel, then the groups that suit you best; full ones last.
+    const rank = (s) => (s.e.mine ? 0 : s.full ? 3 : s.e.sport_id === "padel" ? 1 : 2);
     sessions.sort((a, b) => rank(a) - rank(b) || (b.fit ?? -1) - (a.fit ?? -1) ||
       a.e.event_date.localeCompare(b.e.event_date));
 
+    const filters = [["padel", "Padel"], ["mine", "My sports"], ["all", "All sports"]];
     screen.innerHTML = `
-      ${head}
+      ${FL.pageHead("Women's groups", "Hosted sessions for women. Padel first, then every other sport.")}
       <div class="page">
       <aside class="side">
+        <p class="eyebrow web-only">Show</p>
+        <div class="chips">${filters.map(([id, label]) =>
+          `<button class="chip ${state.groupFilter === id ? "on" : ""}" data-filter="${id}">${label}</button>`).join("")}</div>
         <div class="card web-only">
           <h3>How your fit works</h3>
-          <p class="muted small">Confidence 40%, what you want from it 35%, padel experience 25%.</p>
-          <p class="muted small">You: ${FL.PADEL[me.profile.sports.padel] || "Experienced"} · confidence ${me.profile.confidence}/5 · ${FL.SOCIAL[me.profile.social]}</p>
+          <p class="muted small">Confidence 40%, what you want from it 35%, experience 25%.</p>
+          <p class="muted small">You: confidence ${me.profile.confidence}/5 · ${FL.SOCIAL[me.profile.social]}</p>
           <button class="btn wide" data-go="profile">Edit profile</button>
         </div>
       </aside>
       <section class="results">
-      <p class="muted small app-only">Best fit first. Each group has a host.</p>
       <div class="cards">
-      ${sessions.length ? sessions.map(({ e, group, fit, full }) => {
-        const venue = venues.find((v) => v.id === e.venue_id);
-        const host = venue.staff.find((s) => s.id === e.staff_id);
-        const empty = Math.max(0, e.capacity - e.joined);
-        return `<article class="card pic">
-          ${FL.photo("padel", "slim")}
-          <p class="eyebrow">${FL.date(e.event_date)} · ${FL.hour(e.start_hour)}</p>
-          <h3>${esc(e.title)}</h3>
-          <p class="muted small">${esc(venue.name)}, ${esc(venue.area)}${host ? ` · Host: ${esc(host.name)}` : ""}</p>
-          <ul class="seats">
-            ${group.map((m) => {
-              if (!m.is_me && !m.name) {
-                return `<li><span class="avatar mini hidden-name">?</span>
-                  <span class="grow"><b>Player</b><br>
-                    <span class="muted small">${FL.PADEL[m.experience] || "Experienced"}</span></span></li>`;
-              }
-              const status = {
-                pending: `<span class="tag">Invite pending</span>`,
-                accepted: `<span class="tag good">Connected</span>`,
-                declined: `<span class="tag">Not this time</span>`,
-              }[m.request_status] || `<button class="btn" data-invite="${esc(m.player_id)}">Stay in touch</button>`;
-              return `<li>
-                <span class="avatar mini">${esc(initials(m.name))}</span>
-                <span class="grow"><b>${m.is_me ? "You" : esc(m.name)}</b><br>
-                  <span class="muted small">${FL.PADEL[m.experience] || "Experienced"} · confidence ${m.confidence}/5</span>
-                  ${m.is_me ? "" : `<br>${reportLink(m.player_id, m.name)}`}</span>
-                ${m.is_me ? "" : status}
-              </li>`;
-            }).join("")}
-            ${Array.from({ length: empty }, () => `<li class="open"><span class="avatar mini">+</span><span class="muted small">Open place</span></li>`).join("")}
-          </ul>
-          <p class="small">${fit !== null ? `Your fit with this group: <b>${fit}%</b>` : group.some((m) => !m.is_me) ? "" : "No one else yet."}</p>
-          ${!e.mine && group.length ? `<p class="muted small">Names show once you join.</p>` : ""}
-          ${e.mine && group.some((m) => m.i_blocked) ? `<p class="note">Someone you blocked is in this session. You can cancel in My Loop.</p>` : ""}
-          <div class="row between">
-            <span class="muted small">${full ? "Group full" : `${empty} of ${e.capacity} places left`}</span>
-            ${e.mine ? `<span class="tag good">You're in</span>`
-              : `<button class="btn primary" data-join="${esc(e.id)}" ${full ? "disabled" : ""}>Join · ${FL.money(e.price_pence)}</button>`}
-          </div>
-        </article>`;
-      }).join("") : `<p class="empty">No women's sessions are listed yet. Check back soon.</p>`}
+      ${sessions.length ? sessions.map(card).join("") : `<p class="empty">No sessions here yet. Try All sports.</p>`}
       </div></section></div>`;
+
+    function card({ e, group, fit, full }) {
+      const venue = venues.find((v) => v.id === e.venue_id);
+      const host = venue.staff.find((s) => s.id === e.staff_id);
+      const empty = Math.max(0, e.capacity - e.joined);
+      const levels = Object.entries(FL.SKILLS)
+        .map(([n, t]) => [t, group.filter((m) => m.experience === Number(n)).length])
+        .filter(([, count]) => count).map(([t, count]) => `${count} ${t.toLowerCase()}`).join(", ");
+      return `<article class="card pic">
+        ${FL.photo(e.sport_id, "slim")}
+        <p class="eyebrow">${FL.date(e.event_date)} · ${FL.hour(e.start_hour)}</p>
+        <h3>${esc(e.title)}</h3>
+        <p class="muted small">${esc(sportName(e.sport_id))} · ${esc(venue.name)}, ${esc(venue.area)}${host ? ` · Host: ${esc(host.name)}` : ""}</p>
+        ${e.mine ? `<ul class="seats">${group.map(seat).join("")}</ul>`
+          : `<p class="small who-is-in">${group.length ? `<b>${group.length} joined:</b> ${levels}` : "No one has joined yet."}</p>`}
+        ${fit !== null ? `<p class="small">Your fit with this group: <b>${fit}%</b></p>` : ""}
+        ${!e.mine && group.length ? `<p class="muted small">Names show once you join.</p>` : ""}
+        ${e.mine && group.some((m) => m.i_blocked) ? `<p class="note">Someone you blocked is in this session. You can cancel in My Loop.</p>` : ""}
+        <div class="row between">
+          <span class="muted small">${full ? "Group full" : `${empty} of ${e.capacity} places left`}</span>
+          ${e.mine ? `<span class="tag good">You're in</span>`
+            : `<button class="btn primary" data-join="${esc(e.id)}" ${full ? "disabled" : ""}>Join · ${FL.money(e.price_pence)}</button>`}
+        </div>
+      </article>`;
+
+      function seat(m) {
+        if (!m.is_me && !m.name) {
+          return `<li><span class="avatar mini hidden-name">?</span>
+            <span class="grow"><b>Player</b><br><span class="muted small">${FL.SKILLS[m.experience]}</span></span></li>`;
+        }
+        const status = {
+          pending: `<span class="tag">Invite pending</span>`,
+          accepted: `<span class="tag good">Connected</span>`,
+          declined: `<span class="tag">Not this time</span>`,
+        }[m.request_status] ||
+          `<button class="btn" data-invite="${esc(m.player_id)}" data-sport-id="${esc(e.sport_id)}">Stay in touch</button>`;
+        return `<li>
+          <span class="avatar mini">${esc(initials(m.name))}</span>
+          <span class="grow"><b>${m.is_me ? "You" : esc(m.name)}</b><br>
+            <span class="muted small">${FL.SKILLS[m.experience]} · confidence ${m.confidence}/5</span>
+            ${m.is_me ? "" : `<br>${reportLink(m.player_id, m.name)}`}</span>
+          ${m.is_me ? "" : status}
+        </li>`;
+      }
+    }
 
     screen.onclick = async (event) => {
       if (event.target.closest("[data-report]")) return reportSheet(event.target.closest("[data-report]"));
       if (event.target.closest("[data-go]")) return show("profile");
+      const filter = event.target.closest("[data-filter]");
+      if (filter) { state.groupFilter = filter.dataset.filter; return show("groups"); }
       const invite = event.target.closest("[data-invite]");
       if (invite) {
         invite.disabled = true;
         await FL.try(async () => {
-          await api.sendRequest(invite.dataset.invite, "padel");
+          await api.sendRequest(invite.dataset.invite, invite.dataset.sportId);
           FL.toast("Invite sent");
-          await show("padel");
+          await show("groups");
         });
         invite.disabled = false;
       }
@@ -171,7 +212,11 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
           title: e.title,
           lines: [venue.name, `${FL.date(e.event_date)}, ${FL.hour(e.start_hour)}`],
           pence: e.price_pence,
-          pay: () => api.joinEvent(e.id),
+          pay: async () => {
+            const reference = await api.joinEvent(e.id);
+            me = await api.me(); // a new sport may have been added to the profile
+            return reference;
+          },
         });
       }
       return undefined;
@@ -179,52 +224,17 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
     return undefined;
   }
 
-  function padelJoin(screen, head) {
-    screen.onclick = null;
-    screen.innerHTML = `
-      ${head}
-      <div class="page narrow"><section class="results">
-        <article class="card pic">
-          ${FL.photo("padel", "slim")}
-          <h3>New to padel? Don't turn up alone.</h3>
-          <p class="muted small">Pick a session, see who is in the group and how well you fit, then meet your host on court.</p>
-          <form id="padel-join" novalidate>
-            <fieldset><legend>How much padel have you played?</legend><div class="chips">${Object.entries(FL.PADEL).map(([n, t]) =>
-              `<label class="pick"><input type="radio" name="experience" value="${n}" ${n === "1" ? "checked" : ""}><span>${t}</span></label>`).join("")}</div></fieldset>
-            <label class="check"><input type="checkbox" name="woman" required><span>I am a woman aged 18 or over.</span></label>
-            <button class="btn primary wide" type="submit">Show me the groups</button>
-          </form>
-          <p class="muted small">Before someone joins your group they see your experience only. After joining they see your
-            first name, last initial and confidence. Your email is shared only if you both agree.</p>
-        </article>
-      </section></div>`;
-
-    const form = screen.querySelector("#padel-join");
-    form.onsubmit = async (e) => {
-      e.preventDefault();
-      if (!form.reportValidity()) return;
-      const button = form.querySelector("button");
-      button.disabled = true;
-      await FL.try(async () => {
-        await api.joinWomensPadel(Number(new FormData(form).get("experience")));
-        me = await api.me();
-        await show("padel");
-      });
-      button.disabled = false;
-    };
-  }
-
   // ---------------------------------------------------------------- matches
 
   async function viewMatches(screen) {
-    const mine = Object.keys(me.profile.sports);
+    const mine = sports.map((s) => s.id).filter((id) => me.profile.sports[id]);
     if (!mine.includes(state.sport)) state.sport = mine[0];
     const list = await api.matches(state.sport);
     if (state.tab !== "matches") return;
     const level = FL.SKILLS[me.profile.sports[state.sport]];
 
     screen.innerHTML = `
-      ${FL.pageHead("Your matches", "Players ranked by how well they fit the way you play.")}
+      ${FL.pageHead("Your matches", "Women ranked by how well they fit the way you play.")}
       <div class="page">
       <aside class="side">
         <div class="card me-card web-only">
@@ -241,7 +251,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       <section class="results">
       <div id="notify"></div>
       <p class="muted small app-only">You: ${level} · confidence ${me.profile.confidence}/5 · ${FL.SOCIAL[me.profile.social]}</p>
-      <h2 class="web-only">${list.length} players for ${esc(sportName(state.sport))} <span class="muted small">· your level: ${level}</span></h2>
+      <h2 class="web-only">${list.length} women for ${esc(sportName(state.sport))} <span class="muted small">· your level: ${level}</span></h2>
       <div class="cards">
       ${list.length ? list.map((m) => {
         const days = m.days.filter((d) => me.profile.days.includes(d));
@@ -341,7 +351,6 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
   async function viewCourts(screen) {
     const venues = await api.venues();
     if (state.tab !== "courts") return;
-    if (!state.courtSport) state.courtSport = Object.keys(me.profile.sports)[0];
 
     const found = venues
       .map((v) => ({ venue: v, courts: v.courts.filter((c) => c.active && c.sport_id === state.courtSport)
@@ -442,68 +451,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
         <p class="muted">Reference ${esc(reference)}</p>
         <button class="btn primary wide" id="done">See My Loop</button></div>`;
       body.querySelector("#done").onclick = () => { FL.closeSheet(); show("loop"); };
-      if (state.tab === "events" || state.tab === "padel") show(state.tab);
-    };
-  }
-
-  // ---------------------------------------------------------------- events
-
-  async function viewEvents(screen) {
-    const [events, venues] = await Promise.all([api.events(), api.venues()]);
-    if (state.tab !== "events") return;
-    const mine = me.profile.sports;
-    // Women's sessions live on their own tab.
-    const list = events.filter((e) => !e.women_only && (state.eventFilter === "all" || mine[e.sport_id]));
-
-    screen.innerHTML = `
-      ${FL.pageHead("Events", "Coached sessions, socials and mini leagues near you.")}
-      <div class="page">
-      <aside class="side">
-        <p class="eyebrow web-only">Show</p>
-        <div class="chips">
-          <button class="chip ${state.eventFilter === "mine" ? "on" : ""}" data-filter="mine">My sports</button>
-          <button class="chip ${state.eventFilter === "all" ? "on" : ""}" data-filter="all">All sports</button>
-        </div>
-      </aside>
-      <section class="results"><div class="cards">
-      ${list.length ? list.map((e) => {
-        const venue = venues.find((v) => v.id === e.venue_id);
-        const lead = venue.staff.find((s) => s.id === e.staff_id);
-        const left = e.capacity - e.joined;
-        const fits = mine[e.sport_id] >= e.min_skill && mine[e.sport_id] <= e.max_skill;
-        return `<article class="card pic">
-          ${FL.photo(e.sport_id)}
-          <p class="eyebrow">${FL.date(e.event_date)} · ${FL.hour(e.start_hour)}</p>
-          <h3>${esc(e.title)}</h3>
-          <p class="muted small">${esc(venue.name)}, ${esc(venue.area)}${lead ? ` · with ${esc(lead.name)}` : ""}</p>
-          <div class="row wrap">
-            <span class="tag">${FL.SKILLS[e.min_skill]} to ${FL.SKILLS[e.max_skill]}</span>
-            <span class="tag">${FL.SOCIAL[e.social]}</span>
-            ${fits ? `<span class="tag good">Your level</span>` : ""}
-          </div>
-          <div class="row between">
-            <span class="muted small">${left > 0 ? `${left} of ${e.capacity} places left` : "Full"}</span>
-            ${e.mine ? `<span class="tag good">You're going</span>`
-              : `<button class="btn primary" data-join="${esc(e.id)}" ${left > 0 ? "" : "disabled"}>Join · ${FL.money(e.price_pence)}</button>`}
-          </div>
-        </article>`;
-      }).join("") : `<p class="empty">Nothing coming up for your sports. Try All sports.</p>`}
-      </div></section></div>`;
-
-    screen.onclick = (e) => {
-      const filter = e.target.closest("[data-filter]");
-      if (filter) { state.eventFilter = filter.dataset.filter; show("events"); }
-      const join = e.target.closest("[data-join]");
-      if (join) {
-        const event = list.find((x) => x.id === join.dataset.join);
-        const venue = venues.find((v) => v.id === event.venue_id);
-        checkout({
-          title: event.title,
-          lines: [venue.name, `${FL.date(event.event_date)}, ${FL.hour(event.start_hour)}`],
-          pence: event.price_pence,
-          pay: () => api.joinEvent(event.id),
-        });
-      }
+      if (state.tab === "groups") show("groups");
     };
   }
 
@@ -546,7 +494,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
         <h3>${esc(a.title)}</h3>
         <p class="muted small">${esc(a.venue)} · ${FL.money(a.amount_pence)} paid (demo) · ${esc(a.reference)}</p>
         <button class="btn" data-cancel="${esc(a.id)}" data-kind="${a.kind}">Cancel and refund</button>
-      </article>`).join("") : `<p class="empty">No bookings yet. Try Courts or Events.</p>`}
+      </article>`).join("") : `<p class="empty">No bookings yet. Try Groups or Courts.</p>`}
 
       ${refunded.length ? `<h2>Cancelled</h2><ul class="list card">${refunded.map((a) =>
         `<li class="small">${esc(a.title)}, ${FL.date(a.on_date)} <span class="muted">· ${FL.money(a.amount_pence)} refunded (demo)</span></li>`).join("")}</ul>` : ""}
@@ -640,7 +588,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
       <fieldset><legend>Times</legend><div class="chips">${FL.TIMES.map((t) =>
         choice("times", t, t, p.times.includes(t), "checkbox")).join("")}</div></fieldset>
       <fieldset><legend>Your sports and skill level</legend>
-        <p class="muted small">New to padel? Set Padel to 1 Beginner.</p>
+        <p class="muted small">Never tried it? Choose 1 New to it.</p>
         ${categories.map((cat, i) => {
           const list = sports.filter((s) => s.category === cat);
           const open = i === 0 || list.some((s) => p.sports[s.id]);
@@ -652,6 +600,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
               </select></div>`).join("")}</div></details>`;
         }).join("")}
       </fieldset>
+      ${me.profile ? "" : `<label class="check"><input type="checkbox" name="woman" required><span>I am a woman aged 18 or over.</span></label>`}
       <button class="btn primary wide" type="submit">${esc(label)}</button>
     </form>`;
 
@@ -667,6 +616,7 @@ window.FL.startPlayer = async function (root, api, me, logOut) {
           name: f.get("name").trim(), age: Number(f.get("age")), area: f.get("area"),
           confidence: Number(f.get("confidence")), social: f.get("social"),
           days: f.getAll("days"), times: f.getAll("times"), sports: picked,
+          woman: !!me.profile || f.has("woman"),
         });
         await onSaved();
       });

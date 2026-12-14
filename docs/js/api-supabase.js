@@ -83,7 +83,7 @@
       sports: () => run(db.from("sports").select("*").order("name")),
       saveProfile: (profile) => rpc("save_player_profile", { p: profile }),
       matches: (sport) => rpc("get_matches", { p_sport: sport }),
-      joinWomensPadel: (experience) => rpc("join_womens_padel", { p_experience: experience }),
+      confirmWoman: () => rpc("confirm_woman"),
       womensGroups: () => rpc("womens_groups"),
       report: (id, reason, details, block) =>
         rpc("report_player", { p_id: id, p_reason: reason, p_details: details, p_block: block }),

@@ -1,6 +1,6 @@
 // Demo backend: the same methods as api-supabase.js, with data kept in this browser.
 (function () {
-  const STORE = "fanloop-demo-v2";
+  const STORE = "fanloop-demo-v3";
 
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -77,6 +77,7 @@
     const myPlayer = (db) => {
       const p = player(db, sessionId);
       if (!hasProfile(p)) fail("Complete your player profile first");
+      if (!p.woman) fail("Fan Loop is for women. Please confirm in the app first.");
       return p;
     };
     const myVenue = (db) => db.venues.find((v) => v.owner_id === sessionId) || fail("No venue for this account");
@@ -154,45 +155,46 @@
         const p = player(db, sessionId);
         if (!profile.name || profile.name.trim().length < 2) fail("Please enter your name");
         if (!(profile.age >= 18)) fail("You must be 18 or over to use Fan Loop");
+        if (!profile.woman && !p.woman) fail("Fan Loop is for women. Please confirm to continue.");
         if (!Object.keys(profile.sports).length) fail("Choose at least one sport");
-        Object.assign(p, copy(profile), { name: profile.name.trim() });
+        Object.assign(p, copy(profile), { name: profile.name.trim(), woman: true });
         save(db);
       },
 
-      async joinWomensPadel(experience) {
+      async confirmWoman() {
         const db = read();
-        const me = myPlayer(db);
-        if (![1, 2, 3].includes(experience)) fail("Choose how much padel you have played");
+        const me = player(db, sessionId);
+        if (!hasProfile(me)) fail("Complete your player profile first");
         me.woman = true;
-        me.sports.padel = experience;
         save(db);
       },
 
       async womensGroups() {
         const db = read();
         const me = player(db, sessionId);
-        if (!me || !me.woman || !me.sports.padel) return [];
-        const fit = (p) => ({ confidence: p.confidence, social: p.social, experience: p.sports.padel });
+        if (!me || !me.woman) return [];
+        const fit = (p, sport) => ({ confidence: p.confidence, social: p.social, experience: p.sports[sport] || 1 });
         const open = db.events.filter((e) => e.women_only && e.status === "scheduled" &&
           e.event_date >= inDays(0) && approved(db, e.venue_id));
         return open.flatMap((e) => {
           const going = db.signups.filter((s) => s.event_id === e.id && s.status === "confirmed");
           const joined = going.some((s) => s.player_id === me.id);
-          const members = going.map((s) => player(db, s.player_id));
-          const scores = members.filter((p) => p.id !== me.id).map((p) => window.FL.groupScore(fit(me), fit(p)));
+          const members = going.map((s) => player(db, s.player_id)).filter((p) => p.woman);
+          const score = (p) => window.FL.groupScore(fit(me, e.sport_id), fit(p, e.sport_id));
+          const scores = members.filter((p) => p.id !== me.id).map(score);
           const groupFit = scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : null;
           return members.map((p) => {
             const isMe = p.id === me.id;
             const blocked = isBlocked(db, me.id, p.id);
             // Nothing that identifies anyone until you have joined the group.
             const visible = isMe || (joined && !blocked);
-            const request = visible && db.requests.find((r) => r.sport_id === "padel" &&
+            const request = visible && db.requests.find((r) => r.sport_id === e.sport_id &&
               ((r.from_id === me.id && r.to_id === p.id) || (r.from_id === p.id && r.to_id === me.id)));
             return {
               event_id: e.id, player_id: visible ? p.id : null, is_me: isMe,
-              name: visible ? shortName(p.name) : null, experience: p.sports.padel,
+              name: visible ? shortName(p.name) : null, experience: p.sports[e.sport_id] || 1,
               confidence: visible ? p.confidence : null, social: visible ? p.social : null,
-              score: isMe ? null : visible ? window.FL.groupScore(fit(me), fit(p)) : joined ? null : groupFit,
+              score: isMe ? null : visible ? score(p) : joined ? null : groupFit,
               request_status: request ? request.status : null,
               unavailable: blocked && !joined,
               i_blocked: (db.blocks || []).some((x) => x.blocker_id === me.id && x.blocked_id === p.id),
@@ -243,7 +245,7 @@
         const shared = (p) => p.days.filter((d) => me.days.includes(d)).length +
                               p.times.filter((t) => me.times.includes(t)).length;
         return db.players
-          .filter((p) => p.id !== me.id && hasProfile(p) && me.sports[sport] && p.sports[sport] &&
+          .filter((p) => p.id !== me.id && hasProfile(p) && p.woman && me.sports[sport] && p.sports[sport] &&
             !isBlocked(db, me.id, p.id))
           .map((p) => {
             const request = db.requests.find((r) => r.sport_id === sport &&
@@ -263,7 +265,7 @@
         const db = read();
         const me = myPlayer(db);
         const them = player(db, toId);
-        if (!them || them.id === me.id || !me.sports[sport] || !them.sports[sport]) {
+        if (!them || them.id === me.id || !them.woman || !me.sports[sport] || !them.sports[sport]) {
           fail("You can only invite players who share this sport");
         }
         if (db.requests.some((r) => r.sport_id === sport &&
@@ -368,7 +370,6 @@
         const e = db.events.find((x) => x.id === eventId);
         if (!e || e.status !== "scheduled" || !isFuture(e.event_date, e.start_hour)) fail("That event is not open");
         const going = db.signups.filter((s) => s.event_id === eventId && s.status === "confirmed");
-        if (e.women_only && !me.woman) fail("This session is for women. Open Women's padel to join.");
         if (!approved(db, e.venue_id)) fail("That venue is not open for bookings yet");
         if (e.women_only && going.some((s) => isBlocked(db, me.id, s.player_id))) fail("This session is not available to you");
         if (going.some((s) => s.player_id === me.id)) fail("You have already joined this event");
@@ -377,6 +378,8 @@
                          amount_pence: e.price_pence, status: "confirmed" };
         const reference = newRef();
         db.signups.push(signup);
+        // a sport that is new to you joins your profile at level 1
+        if (!me.sports[e.sport_id]) me.sports[e.sport_id] = 1;
         db.payments.push({ signup_id: signup.id, player_id: me.id, amount_pence: e.price_pence,
                            status: "demo_paid", reference });
         save(db);
@@ -500,10 +503,8 @@
       async createEvent(venueId, event) {
         const db = read();
         if (myVenue(db).id !== venueId) fail("That is not your venue");
-        if (event.women_only && (event.sport_id !== "padel" || !event.staff_id)) {
-          fail("A women's session must be padel and have a named host");
-        }
-        db.events.push(Object.assign({ id: newId(), venue_id: venueId, status: "scheduled" }, event));
+        if (!event.staff_id) fail("A session must have a named host");
+        db.events.push(Object.assign({ id: newId(), venue_id: venueId, status: "scheduled", women_only: true }, event));
         save(db);
       },
 

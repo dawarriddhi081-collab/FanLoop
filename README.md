@@ -3,31 +3,24 @@
 Play with people at your level. A website, a mobile web app for players and a dashboard for venue
 managers. All venues, people and prices are made up.
 
-## Women's beginner padel
+## Sport for women, padel first
 
-The headline feature. Women who are new to padel join a hosted group of four, matched on confidence 40%,
-social preference 35% and padel experience 25%. The other sports work as before.
+Fan Loop is for women, in all 22 sports. Padel is listed first everywhere.
 
-- Players open the **Padel** tab, say how much they have played and confirm they are a woman aged 18 or over.
-  This is self-declared and not checked.
-- Venues publish a session with **Events → Create event → Women's beginner padel session** and name a host.
-- Run `supabase/womens-padel.sql` once in the SQL Editor (after `schema.sql`; for a new project, after
-  `private/seed.sql` too). It only adds data, and is safe to run again.
-- The group fit rule lives in `padel_fit` in that file and `groupScore` in `docs/js/matching.js`.
-- `python3 scripts/womens_padel.py` regenerates its made-up demo data.
+- Players confirm they are a woman aged 18 or over. This is self-declared and not checked.
+- Every session is a hosted women's session. Venues publish them with **Sessions → Create session**.
+- Matching in every sport: confidence 40%, social preference 35%, experience 25%. The rule is in `fit_score`
+  in `supabase/all-sports.sql` and `groupScore` in `docs/js/matching.js`.
+- Venue accounts are open to anyone, and hidden from players until approved.
 
-### Safety
+Run these once in the Supabase SQL Editor, in this order: `womens-padel.sql`, `safety.sql`,
+`all-sports.sql` (for a new project, after `schema.sql` and `private/seed.sql`). All three are safe to run again.
 
-Run `supabase/safety.sql` once, after `womens-padel.sql`.
+- New venues: **Table Editor → venues → approved = true**.
+- Reports: **Table Editor → reports**. Nobody is alerted, so check it regularly.
 
-- Before joining a women's session a player sees only each member's experience and her own fit with the group.
-- New venues are hidden from players until you approve them: **Table Editor → venues → approved = true**.
-- Players can report or block each other. Reports are in **Table Editor → reports**. Nobody is alerted, so
-  check it regularly.
-
-Limits: women confirm their status themselves, so someone who lies can still join a session and then see
-names. Before real use, check who is joining, check hosts, and get advice on running a women-only service
-under the Equality Act 2010.
+Limits: someone who lies can still join a session and then see names. Before real use, check who is joining,
+check hosts, and get advice on running a women-only service under the Equality Act 2010.
 
 ## What's here
 
@@ -127,11 +120,11 @@ On a phone, open the app link and choose **Add to Home Screen**.
 
 ## How matching works
 
-Both players must play the sport. Then: skill 50%, confidence 25%, social preference 25%
+Both players must play the sport. Then: confidence 40%, social preference 35%, experience 25%
 (same preference scores full; "balanced" with either of the others scores half; casual with
 competitive scores nothing). Shared days and times only break ties.
 
-The rule lives in two places that must stay the same: `get_matches` in `supabase/schema.sql` and
+The rule lives in two places that must stay the same: `fit_score` in `supabase/all-sports.sql` and
 `docs/js/matching.js`.
 
 ## Venue accounts

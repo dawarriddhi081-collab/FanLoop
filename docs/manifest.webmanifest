@@ -1,7 +1,7 @@
 {
   "name": "Fan Loop",
   "short_name": "Fan Loop",
-  "description": "Women's beginner padel groups, and matching in 22 sports.",
+  "description": "Sport for women: hosted groups and matching, padel first.",
   "start_url": "app/index.html",
   "scope": "./",
   "display": "standalone",
